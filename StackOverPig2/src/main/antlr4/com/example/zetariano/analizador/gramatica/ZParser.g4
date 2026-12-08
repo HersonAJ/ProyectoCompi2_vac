@@ -9,13 +9,13 @@ options { tokenVocab = ZLexer; }
 programa    : paquete? importacion* claseDefinicion EOF
             ;
 
-paquete : PACKAGE nombreCalificado PUNTO_COMA
+paquete : PACKAGE nombreImportacion PUNTO_COMA
         ;
 
-importacion : IMPORT nombreCalificado (PUNTO POR)? PUNTO_COMA
+importacion : IMPORT nombreImportacion (PUNTO POR)? PUNTO_COMA
             ;
 
-nombreCalificado    : ID (PUNTO ID)*
+nombreImportacion    : ID (PUNTO ID)*
                     ;
 
 
