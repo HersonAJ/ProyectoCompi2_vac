@@ -122,7 +122,7 @@ ramaElse
     ;
 
 cicloDum
-    : DUM PAR_A expr PAR_C LLAVE_A sentencia* LLAVE_C PUNTOCOMA
+    : DUM PAR_A expr PAR_C LLAVE_A sentencia* LLAVE_C
     ;
 
 cicloFacere
@@ -143,7 +143,7 @@ interrupcionCiclo
     ;
 
 lectura
-    : ID? LEER
+    : ID? LEER PUNTOCOMA
     ;
 
 escritura

@@ -2,9 +2,6 @@ lexer grammar PigLexer;
 
 // Comentarios y espacios en blanco
 LINEA_COMENTARIO   : '//' ~[\r\n]* -> channel(HIDDEN) ;
-
-//BLOQUE_COMENTARIO  : '##' .*? '##' -> channel(HIDDEN) ;
-
 WS                 : [ \t\r\n\u200B]+ -> channel(HIDDEN) ;
 
 // Importaciones
