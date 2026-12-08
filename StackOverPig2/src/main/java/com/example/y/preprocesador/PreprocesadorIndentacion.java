@@ -80,13 +80,13 @@ public class PreprocesadorIndentacion {
                     .stripTrailing();
 
             salida.append(contenido)
-                    .append("<MEWLINE>");
+                    .append("<NEWLINE>");
 
             salida.append("\n");
         }
 
         while (pilaIndentacion.size() > 1) {
-            salida.append("DEDENT");
+            salida.append("<DEDENT>");
             pilaIndentacion.remove(
                     pilaIndentacion.size() -1
             );
