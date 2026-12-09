@@ -2,9 +2,13 @@ module StackOverPig2 {
     requires javafx.controls;
     requires org.antlr.antlr4.runtime;
 
-    exports com.example.y.ast.nodos;
-    exports com.example.y.ast.nodos.expr;
-    exports com.example.y.ast.nodos.sentencias;
+    exports com.example.y.analizador.gramatica;
+    exports com.example.piglatin.analizador.gramatica;
+    exports com.example.zetariano.analizador.gramatica;
 
-    exports com.example.ui;
+    exports com.example.stack_over_pig2.Y.ast.nodos;
+    exports com.example.stack_over_pig2.Y.ast.nodos.expr;
+    exports com.example.stack_over_pig2.Y.ast.nodos.sentencias;
+
+    exports com.example.stack_over_pig2.ui;
 }
