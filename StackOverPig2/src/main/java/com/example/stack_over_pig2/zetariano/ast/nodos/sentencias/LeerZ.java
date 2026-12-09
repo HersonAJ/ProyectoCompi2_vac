@@ -1,0 +1,9 @@
+package com.example.stack_over_pig2.zetariano.ast.nodos.sentencias;
+
+import com.example.stack_over_pig2.zetariano.ast.nodos.NodoSentenciaZ;
+import com.example.stack_over_pig2.zetariano.ast.nodos.TipoNodoSentenciaZ;
+
+public record LeerZ(int linea, int columna) implements NodoSentenciaZ {
+    @Override
+    public TipoNodoSentenciaZ tipoNodo() { return TipoNodoSentenciaZ.LEER; }
+}
