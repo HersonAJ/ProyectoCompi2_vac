@@ -1,6 +1,6 @@
 package com.example.y.ast.nodos;
 
-public sealed interface NodoSentencia extends NodoAST permits
+public sealed interface NodoSentencia extends NodoASTy permits
         com.example.y.ast.nodos.sentencias.DeclaracionVariable,
         com.example.y.ast.nodos.sentencias.DeclaracionArreglo,
         com.example.y.ast.nodos.sentencias.DeclaracionMatriz,
