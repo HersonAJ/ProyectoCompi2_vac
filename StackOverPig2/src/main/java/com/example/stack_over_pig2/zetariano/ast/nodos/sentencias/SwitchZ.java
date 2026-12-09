@@ -4,6 +4,8 @@ import com.example.stack_over_pig2.zetariano.ast.nodos.NodoExprZ;
 import com.example.stack_over_pig2.zetariano.ast.nodos.NodoSentenciaZ;
 import com.example.stack_over_pig2.zetariano.ast.nodos.TipoNodoSentenciaZ;
 
+import java.util.List;
+
 public record SwitchZ(int linea, int columna, NodoExprZ expresion,
                       List<CasoSwitchZ> casos, CasoDefaultZ casoDefault) implements NodoSentenciaZ {
     @Override
