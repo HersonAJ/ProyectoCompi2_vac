@@ -4,6 +4,7 @@ module StackOverPig2 {
 
     exports com.example.y.ast.nodos;
     exports com.example.y.ast.nodos.expr;
+    exports com.example.y.ast.nodos.sentencias;
 
     exports com.example.ui;
 }
