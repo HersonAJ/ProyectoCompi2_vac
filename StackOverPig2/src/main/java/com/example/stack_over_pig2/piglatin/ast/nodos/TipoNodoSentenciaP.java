@@ -1,6 +1,6 @@
 package com.example.stack_over_pig2.piglatin.ast.nodos;
 
-public enum TipoNodoSentencia {
+public enum TipoNodoSentenciaP {
     DECLARACION_VARIABLE,
     DECLARACION_ARREGLO,
     DECLARACION_STRUCT,
