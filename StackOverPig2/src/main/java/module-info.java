@@ -13,5 +13,8 @@ module StackOverPig2 {
     exports com.example.stack_over_pig2.zetariano.ast.nodos;
     exports com.example.stack_over_pig2.zetariano.ast.nodos.sentencias;
 
+    exports com.example.stack_over_pig2.piglatin.ast.nodos;
+    exports com.example.stack_over_pig2.piglatin.ast.nodos.expr;
+
     exports com.example.stack_over_pig2.ui;
 }
