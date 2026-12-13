@@ -1,8 +1,15 @@
 package com.example.stack_over_pig2.zetariano.ast.nodos;
 
+import com.example.stack_over_pig2.comun.NodoSentenciaComun;
+import com.example.stack_over_pig2.comun.sentencias.CicloHacerMientras;
+import com.example.stack_over_pig2.comun.sentencias.CicloMientras;
 import com.example.stack_over_pig2.zetariano.ast.nodos.sentencias.*;
 
-public sealed interface NodoSentenciaZ extends NodoASTz permits
+public sealed interface NodoSentenciaZ extends NodoSentenciaComun permits
+        //nodos comunes
+        CicloMientras,
+        CicloHacerMientras,
+
         DeclaracionVariableZ,
         AsignacionZ,
         ExpresionComoSentenciaZ,
@@ -11,8 +18,6 @@ public sealed interface NodoSentenciaZ extends NodoASTz permits
         CasoSwitchZ,
         CasoDefaultZ,
         CicloParaZ,
-        CicloMientrasZ,
-        CicloHacerMientrasZ,
         RetornoZ,
         ImprimirZ,
         LeerZ,
@@ -20,5 +25,4 @@ public sealed interface NodoSentenciaZ extends NodoASTz permits
         ContinuarZ,
         LlamadaSuperConstructorZ {
 
-    TipoNodoSentenciaZ tipoNodo();
 }

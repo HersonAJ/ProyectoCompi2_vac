@@ -1,5 +1,7 @@
 package com.example.stack_over_pig2.zetariano.ast.nodos;
 
-public record NodoImportacionZ(int linea, int columna, String nombre, boolean comodin) implements NodoASTz {
+import com.example.stack_over_pig2.comun.NodoAST;
+
+public record NodoImportacionZ(int linea, int columna, String nombre, boolean comodin) implements NodoAST {
 
 }

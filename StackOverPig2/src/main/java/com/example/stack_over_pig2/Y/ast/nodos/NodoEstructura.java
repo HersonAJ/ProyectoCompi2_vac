@@ -1,5 +1,7 @@
 package com.example.stack_over_pig2.Y.ast.nodos;
 
+import com.example.stack_over_pig2.comun.NodoAST;
+
 import java.util.List;
 
 /**
@@ -9,7 +11,7 @@ import java.util.List;
  *       entero edad
  *       cadena nombre
  */
-public sealed interface NodoEstructura extends NodoASTy permits NodoEstructura.Estructura {
+public sealed interface NodoEstructura extends NodoAST permits NodoEstructura.Estructura {
 
     TipoNodoEstructura tipoNodo();
 

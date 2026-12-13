@@ -1,5 +1,7 @@
 package com.example.stack_over_pig2.Y.ast.nodos;
 
+import com.example.stack_over_pig2.comun.NodoAST;
+
 /**
  * Representa un atributo dentro de una estructura.
  *
@@ -8,7 +10,7 @@ package com.example.stack_over_pig2.Y.ast.nodos;
  *   entero miArray[10]
  *   MiEstructura miEstructura     (estructura anidada)
  */
-public sealed interface NodoAtributo extends NodoASTy permits NodoAtributo.Atributo {
+public sealed interface NodoAtributo extends NodoAST permits NodoAtributo.Atributo {
 
     TipoNodoEstructura tipoNodo();
 

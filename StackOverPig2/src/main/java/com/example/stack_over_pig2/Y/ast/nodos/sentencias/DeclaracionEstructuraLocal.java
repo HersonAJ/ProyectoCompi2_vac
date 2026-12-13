@@ -2,7 +2,7 @@ package com.example.stack_over_pig2.Y.ast.nodos.sentencias;
 
 import com.example.stack_over_pig2.Y.ast.nodos.NodoEstructura;
 import com.example.stack_over_pig2.Y.ast.nodos.NodoSentencia;
-import com.example.stack_over_pig2.Y.ast.nodos.TipoNodoSentencia;
+import com.example.stack_over_pig2.comun.TipoNodoSentencia;
 
 public record DeclaracionEstructuraLocal(int linea, int columna,
                                          NodoEstructura.Estructura estructura) implements NodoSentencia {

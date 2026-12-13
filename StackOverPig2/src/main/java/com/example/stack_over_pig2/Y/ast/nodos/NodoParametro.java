@@ -1,5 +1,7 @@
 package com.example.stack_over_pig2.Y.ast.nodos;
 
+import com.example.stack_over_pig2.comun.NodoAST;
+
 /**
  * Representa un parámetro de una función.
  *
@@ -8,7 +10,7 @@ package com.example.stack_over_pig2.Y.ast.nodos;
  *   [] entero miArray           (arreglo, por referencia)
  *   {} MiEstructura miStruct    (estructura, por referencia)
  */
-public sealed interface NodoParametro extends NodoASTy permits NodoParametro.Parametro {
+public sealed interface NodoParametro extends NodoAST permits NodoParametro.Parametro {
 
     TipoNodoEstructura tipoNodo();
 

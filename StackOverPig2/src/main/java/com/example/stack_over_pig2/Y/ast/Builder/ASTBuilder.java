@@ -3,23 +3,30 @@ package com.example.stack_over_pig2.Y.ast.Builder;
 import com.example.stack_over_pig2.Y.ast.nodos.*;
 import com.example.stack_over_pig2.Y.ast.nodos.expr.*;
 import com.example.stack_over_pig2.Y.ast.nodos.sentencias.*;
+import com.example.stack_over_pig2.Y.ast.nodos.sentencias.IncrementoDecremento;
 import com.example.stack_over_pig2.Y.ast.nodos.sentencias.Leer;
+import com.example.stack_over_pig2.comun.NodoAST;
+import com.example.stack_over_pig2.comun.NodoExprComun;
+import com.example.stack_over_pig2.comun.NodoSentenciaComun;
+import com.example.stack_over_pig2.comun.expr.*;
+import com.example.stack_over_pig2.comun.sentencias.CicloHacerMientras;
+import com.example.stack_over_pig2.comun.sentencias.CicloMientras;
 import com.example.y.analizador.gramatica.YParser;
 import com.example.y.analizador.gramatica.YParserBaseVisitor;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
+public class ASTBuilder extends YParserBaseVisitor<NodoAST> {
 
     // Regla inicial: junta estructuras y funciones del programa
     @Override
-    public NodoASTy visitPrograma(YParser.ProgramaContext ctx) {
+    public NodoAST visitPrograma(YParser.ProgramaContext ctx) {
         // Estructuras (opcional)
         List<NodoEstructura> estructuras = new ArrayList<>();
         if (ctx.seccionEstructuras() != null) {
             for (YParser.DefinicionEstructuraContext d : ctx.seccionEstructuras().definicionEstructura()) {
-                NodoASTy nodo = visit(d);
+                NodoAST nodo = visit(d);
                 if (nodo instanceof NodoEstructura) {
                     estructuras.add((NodoEstructura) nodo);
                 }
@@ -29,7 +36,7 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
         List<NodoFuncion> funciones = new ArrayList<>();
         if (ctx.seccionFunciones() != null) {
             for (YParser.DefinicionFuncionContext f : ctx.seccionFunciones().definicionFuncion()) {
-                NodoASTy nodo = visit(f);
+                NodoAST nodo = visit(f);
                 if (nodo instanceof NodoFuncion) {
                     funciones.add((NodoFuncion) nodo);
                 }
@@ -40,20 +47,20 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
     //estructuras
     @Override
-    public NodoASTy visitSeccionEstructuras(YParser.SeccionEstructurasContext ctx) {
+    public NodoAST visitSeccionEstructuras(YParser.SeccionEstructurasContext ctx) {
         return null;
     }
 
     // 'estructura Nombre: ...'  ->  NodoEstructura con sus atributos
     @Override
-    public NodoASTy visitDefinicionEstructura(YParser.DefinicionEstructuraContext ctx) {
+    public NodoAST visitDefinicionEstructura(YParser.DefinicionEstructuraContext ctx) {
         if (ctx.ID() == null) {
             return null;
         }
 
         List<NodoAtributo> atributos = new ArrayList<>();
         for (YParser.AtributoEstructuraContext a : ctx.atributoEstructura()) {
-            NodoASTy nodo = visit(a);
+            NodoAST nodo = visit(a);
             if (nodo instanceof NodoAtributo) {
                 atributos.add((NodoAtributo) nodo);
             }
@@ -63,7 +70,7 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
     //Atributo de estructura: primitivo, arreglo o estructura anidada.
     @Override
-    public NodoASTy visitAtributoEstructura(YParser.AtributoEstructuraContext ctx) {
+    public NodoAST visitAtributoEstructura(YParser.AtributoEstructuraContext ctx) {
         if (ctx.tipo() != null && !ctx.ID().isEmpty()) {
             String tipoPrimitivo = normalizarTipo(ctx.tipo().getText());
             String nombre = ctx.ID(0).getText();
@@ -88,13 +95,13 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
     }
 
     @Override
-    public NodoASTy visitSeccionFunciones(YParser.SeccionFuncionesContext ctx) {
+    public NodoAST visitSeccionFunciones(YParser.SeccionFuncionesContext ctx) {
         return null;
     }
 
     // 'definir f(...) -> tipo: ...'  ->  NodoFuncion con parametros y cuerpo.
     @Override
-    public NodoASTy visitDefinicionFuncion(YParser.DefinicionFuncionContext ctx) {
+    public NodoAST visitDefinicionFuncion(YParser.DefinicionFuncionContext ctx) {
         if (ctx.ID() == null) {
             return null;
         }
@@ -107,20 +114,20 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
         List<NodoParametro> parametros = new ArrayList<>();
         if (ctx.parametros() != null) {
             for (YParser.ParametroContext p : ctx.parametros().parametro()) {
-                NodoASTy nodo = visit(p);
+                NodoAST nodo = visit(p);
                 if (nodo instanceof NodoParametro) {
                     parametros.add((NodoParametro) nodo);
                 }
             }
         }
 
-        List<NodoSentencia> cuerpo = construirCuerpoDeFuncion(ctx.cuerpoFuncion());
+        List<NodoSentenciaComun> cuerpo = construirCuerpoDeFuncion(ctx.cuerpoFuncion());
         return new NodoFuncion.Funcion(linea(ctx), columna(ctx), nombre, parametros, tipoRetorno, cuerpo);
     }
 
     // Parametro: por valor, arreglo por referencia o estructura por referencia.
     @Override
-    public NodoASTy visitParametro(YParser.ParametroContext ctx) {
+    public NodoAST visitParametro(YParser.ParametroContext ctx) {
         //caso: [] tipo ID -> arreglo por referencia
         if (ctx.COR_IZQ() != null && ctx.tipo() != null) {
             return new NodoParametro.Parametro(linea(ctx), columna(ctx),
@@ -142,40 +149,40 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
     }
 
     @Override
-    public NodoASTy visitCuerpoFuncion(YParser.CuerpoFuncionContext ctx) {
+    public NodoAST visitCuerpoFuncion(YParser.CuerpoFuncionContext ctx) {
         return null;
     }
 
     @Override
-    public NodoASTy visitBloque(YParser.BloqueContext ctx) {
+    public NodoAST visitBloque(YParser.BloqueContext ctx) {
         return null;
     }
 
     // Convierte las instrucciones del cuerpo de una función en lista de nodos
-    private List<NodoSentencia> construirCuerpoDeFuncion(YParser.CuerpoFuncionContext ctx) {
-        List<NodoSentencia> cuerpo = new ArrayList<>();
+    private List<NodoSentenciaComun> construirCuerpoDeFuncion(YParser.CuerpoFuncionContext ctx) {
+        List<NodoSentenciaComun> cuerpo = new ArrayList<>();
         if (ctx == null) {
             return cuerpo;
         }
         for (YParser.InstruccionContext i : ctx.instruccion()) {
-            NodoASTy nodo = visit(i);
-            if (nodo instanceof NodoSentencia) {
-                cuerpo.add((NodoSentencia) nodo);
+            NodoAST nodo = visit(i);
+            if (nodo instanceof NodoSentenciaComun) {
+                cuerpo.add((NodoSentenciaComun) nodo);
             }
         }
         return  cuerpo;
     }
 
     // Convierte las instrucciones de un bloque en lista de nodos.
-    private List<NodoSentencia> construirBloque(YParser.BloqueContext ctx) {
-        List<NodoSentencia> cuerpo = new ArrayList<>();
+    private List<NodoSentenciaComun> construirBloque(YParser.BloqueContext ctx) {
+        List<NodoSentenciaComun> cuerpo = new ArrayList<>();
         if (ctx == null) {
             return cuerpo;
         }
         for (YParser.InstruccionContext i : ctx.instruccion()) {
-            NodoASTy nodo = visit(i);
-            if (nodo instanceof NodoSentencia) {
-                cuerpo.add((NodoSentencia) nodo);
+            NodoAST nodo = visit(i);
+            if (nodo instanceof NodoSentenciaComun) {
+                cuerpo.add((NodoSentenciaComun) nodo);
             }
         }
         return cuerpo;
@@ -183,14 +190,14 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
     // Regla contenedora: delega al hijo real. Detecta estructura local
     @Override
-    public NodoASTy visitInstruccion(YParser.InstruccionContext ctx) {
+    public NodoAST visitInstruccion(YParser.InstruccionContext ctx) {
         var hijo = ctx.getChild(0);
         if (hijo == null) {
             return null;
         }
 
         if (hijo instanceof YParser.DefinicionEstructuraContext defCtx) {
-            NodoASTy nodo = visit(defCtx);
+            NodoAST nodo = visit(defCtx);
             if (nodo instanceof NodoEstructura.Estructura estructura) {
                 return new DeclaracionEstructuraLocal(
                         linea(ctx), columna(ctx), estructura);
@@ -203,12 +210,12 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
     // Declaraciones: variable, arreglo, matriz o instancia de estructura
     @Override
-    public NodoASTy visitDeclaracion(YParser.DeclaracionContext ctx) {
+    public NodoAST visitDeclaracion(YParser.DeclaracionContext ctx) {
         // tipo ID
         if (ctx.tipo() != null && ctx.ID().size() == 1 && ctx.COR_IZQ().isEmpty()) {
             String tipo = normalizarTipo(ctx.tipo().getText());
             String nombre = ctx.ID(0).getText();
-            NodoExpr inicializacion = ctx.expresion() != null ? (NodoExpr) visit(ctx.expresion()) : null;
+            NodoExprComun inicializacion = ctx.expresion() != null ? (NodoExprComun) visit(ctx.expresion()) : null;
             return new DeclaracionVariable(linea(ctx), columna(ctx), tipo, nombre, inicializacion);
         }
 
@@ -218,12 +225,12 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
             String nombre = ctx.ID(0).getText();
             int tamano = Integer.parseInt(ctx.ENTERO_LIT(0).getText());
 
-            List<NodoExpr> inicializacion = new ArrayList<>();
+            List<NodoExprComun> inicializacion = new ArrayList<>();
             if (ctx.listaExpresiones() != null) {
                 for (YParser.ExpresionContext e : ctx.listaExpresiones().expresion()) {
-                    NodoASTy nodo = visit(e);
-                    if (nodo instanceof NodoExpr) {
-                        inicializacion.add((NodoExpr) nodo);
+                    NodoAST nodo = visit(e);
+                    if (nodo instanceof NodoExprComun) {
+                        inicializacion.add((NodoExprComun) nodo);
                     }
                 }
             }
@@ -238,14 +245,14 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
             int filas = Integer.parseInt(ctx.ENTERO_LIT(0).getText());
             int columnas = Integer.parseInt(ctx.ENTERO_LIT(1).getText());
 
-            List<List<NodoExpr>> inicializacion = null;
+            List<List<NodoExprComun>> inicializacion = null;
             if (ctx.listaMatriz() != null) {
                 inicializacion = new ArrayList<>();
                 for (YParser.ListaExpresionesContext filaCtx : ctx.listaMatriz().listaExpresiones()) {
-                    List<NodoExpr> fila = new ArrayList<>();
+                    List<NodoExprComun> fila = new ArrayList<>();
                     for (YParser.ExpresionContext e : filaCtx.expresion()) {
-                        NodoASTy nodo = visit(e);
-                        if (nodo instanceof NodoExpr expr) {
+                        NodoAST nodo = visit(e);
+                        if (nodo instanceof NodoExprComun expr) {
                             fila.add(expr);
                         }
                     }
@@ -262,12 +269,12 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
             String tipoEstructura = ctx.ID(0).getText();
             String nombre = ctx.ID(1).getText();
 
-            List<NodoExpr> inicializacion = new ArrayList<>();
+            List<NodoExprComun> inicializacion = new ArrayList<>();
             if (ctx.listaExpresiones() != null) {
                 for (YParser.ExpresionContext e : ctx.listaExpresiones().expresion()) {
-                    NodoASTy nodo = visit(e);
-                    if (nodo instanceof NodoExpr) {
-                        inicializacion.add((NodoExpr) nodo);
+                    NodoAST nodo = visit(e);
+                    if (nodo instanceof NodoExprComun) {
+                        inicializacion.add((NodoExprComun) nodo);
                     }
                 }
             }
@@ -277,15 +284,15 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
     }
 
     @Override
-    public NodoASTy visitListaExpresiones(YParser.ListaExpresionesContext ctx) {
+    public NodoAST visitListaExpresiones(YParser.ListaExpresionesContext ctx) {
         return null;
     }
 
     // 'destino = valor'  ->  NodoSentencia.Asignacion
     @Override
-    public NodoASTy visitAsignacion(YParser.AsignacionContext ctx) {
-        NodoExpr destino = (NodoExpr) visit(ctx.accesoVariable());
-        NodoExpr valor = (NodoExpr) visit(ctx.expresion());
+    public NodoAST visitAsignacion(YParser.AsignacionContext ctx) {
+        NodoExprComun destino = (NodoExprComun) visit(ctx.accesoVariable());
+        NodoExprComun valor = (NodoExprComun) visit(ctx.expresion());
         if (destino == null || valor == null) {
             return null;
         }
@@ -294,8 +301,8 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
     // 'destino++' o 'destino--'  ->  NodoSentencia.IncrementoDecremento
     @Override
-    public NodoASTy visitIncrementoDecremento(YParser.IncrementoDecrementoContext ctx) {
-        NodoExpr destino = (NodoExpr) visit(ctx.accesoVariable());
+    public NodoAST visitIncrementoDecremento(YParser.IncrementoDecrementoContext ctx) {
+        NodoExprComun destino = (NodoExprComun) visit(ctx.accesoVariable());
         if (destino == null) {
             return null;
         }
@@ -305,17 +312,17 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
     // 'retornar expr' o 'retornar'  ->  NodoSentencia.Retorno.
     @Override
-    public NodoASTy visitRetorno(YParser.RetornoContext ctx) {
-        NodoExpr valor = ctx.expresion() != null
-                ? (NodoExpr) visit(ctx.expresion())
+    public NodoAST visitRetorno(YParser.RetornoContext ctx) {
+        NodoExprComun valor = ctx.expresion() != null
+                ? (NodoExprComun) visit(ctx.expresion())
                 : null;
         return new Retorno(linea(ctx), columna(ctx), valor);
     }
 
     // 'imprimir(expr)'  ->  NodoSentencia.Imprimir
     @Override
-    public NodoASTy visitImprimir(YParser.ImprimirContext ctx) {
-        NodoExpr valor = (NodoExpr) visit(ctx.expresion());
+    public NodoAST visitImprimir(YParser.ImprimirContext ctx) {
+        NodoExprComun valor = (NodoExprComun) visit(ctx.expresion());
         if (valor == null) {
             return null;
         }
@@ -324,54 +331,54 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
     // 'leer()' como sentencia  ->  NodoSentencia.Leer
     @Override
-    public NodoASTy visitLeer(YParser.LeerContext ctx) {
+    public NodoAST visitLeer(YParser.LeerContext ctx) {
         return new Leer(linea(ctx), columna(ctx));
     }
 
     // 'leer()' como expresión  ->  NodoExpr.Leer
     @Override
-    public NodoASTy visitExprLeer(YParser.ExprLeerContext ctx) {
+    public NodoAST visitExprLeer(YParser.ExprLeerContext ctx) {
         return new Leer(linea(ctx), columna(ctx));
     }
 
     // 'romper'  ->  NodoSentencia.Romper
     @Override
-    public NodoASTy visitRomper(YParser.RomperContext ctx) {
+    public NodoAST visitRomper(YParser.RomperContext ctx) {
         return new Romper(linea(ctx), columna(ctx));
     }
 
     // 'continuar'  ->  NodoSentencia.Continuar
     @Override
-    public NodoASTy visitContinuar(YParser.ContinuarContext ctx) {
+    public NodoAST visitContinuar(YParser.ContinuarContext ctx) {
         return new Continuar(linea(ctx), columna(ctx));
     }
 
     // '(expr)'  ->  devuelve la expresión interna
     @Override
-    public NodoASTy visitExprParentesis(YParser.ExprParentesisContext ctx) {
+    public NodoAST visitExprParentesis(YParser.ExprParentesisContext ctx) {
         return visit(ctx.expresion());
     }
 
     // Literal como expresion.
     @Override
-    public NodoASTy visitExprLiteral(YParser.ExprLiteralContext ctx) {
+    public NodoAST visitExprLiteral(YParser.ExprLiteralContext ctx) {
         return visit(ctx.literal());
     }
 
     // Acceso variable como expresion.
     @Override
-    public NodoASTy visitExprAcceso(YParser.ExprAccesoContext ctx) {
+    public NodoAST visitExprAcceso(YParser.ExprAccesoContext ctx) {
         return visit(ctx.accesoVariable());
     }
 
     // Literal: entero, flotante, cadena, caracter o bool.
     @Override
-    public NodoASTy visitLiteral(YParser.LiteralContext ctx) {
+    public NodoAST visitLiteral(YParser.LiteralContext ctx) {
         if (ctx.ENTERO_LIT() != null) {
             return new LiteralEntero(linea(ctx), columna(ctx), Integer.parseInt(ctx.ENTERO_LIT().getText()));
         }
         if (ctx.FLOTANTE_LIT() != null) {
-            return new LiteralFlotante(linea(ctx), columna(ctx), Double.parseDouble(ctx.FLOTANTE_LIT().getText()));
+            return new LiteralDecimal(linea(ctx), columna(ctx), Double.parseDouble(ctx.FLOTANTE_LIT().getText()));
         }
         if (ctx.CADENA_LIT() != null) {
             String texto = ctx.CADENA_LIT().getText();
@@ -392,8 +399,8 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
     // Acceso encadenado: 'a', 'a.b', 'a[i]', 'a.b[i].c', ...
     @Override
-    public NodoASTy visitAccesoVariable(YParser.AccesoVariableContext ctx) {
-        NodoExpr base = new Identificador(linea(ctx), columna(ctx), ctx.ID(0).getText());
+    public NodoAST visitAccesoVariable(YParser.AccesoVariableContext ctx) {
+        NodoExprComun base = new Identificador(linea(ctx), columna(ctx), ctx.ID(0).getText());
 
         //recorrer los accesos encadenados .atributo o [indice]
         int totalHijos = ctx.getChildCount();
@@ -413,7 +420,7 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
             }
             //[indice]
             else if (hijo instanceof YParser.ExpresionContext expCtx) {
-                NodoExpr indice = (NodoExpr) visit(expCtx);
+                NodoExprComun indice = (NodoExprComun) visit(expCtx);
                 if (indice != null) {
                     base = new AccesoArray(linea(ctx), columna(ctx), base, indice);
                 }
@@ -424,50 +431,50 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
     // 'a + b' o 'a - b'
     @Override
-    public NodoASTy visitExprSumaResta(YParser.ExprSumaRestaContext ctx) {
+    public NodoAST visitExprSumaResta(YParser.ExprSumaRestaContext ctx) {
         return construirBinaria(ctx, ctx.expresion(0), ctx.expresion(1), ctx.getChild(1).getText());
     }
 
     // 'a * b' o 'a / b'.
     @Override
-    public NodoASTy visitExprMultiplicacion(YParser.ExprMultiplicacionContext ctx) {
+    public NodoAST visitExprMultiplicacion(YParser.ExprMultiplicacionContext ctx) {
         return construirBinaria(ctx, ctx.expresion(0), ctx.expresion(1), ctx.getChild(1).getText());
     }
 
     // 'a < b', 'a > b', 'a <= b' o 'a >= b'
     @Override
-    public NodoASTy visitExprRelacional(YParser.ExprRelacionalContext ctx) {
+    public NodoAST visitExprRelacional(YParser.ExprRelacionalContext ctx) {
         return construirBinaria(ctx, ctx.expresion(0), ctx.expresion(1), ctx.getChild(1).getText());
     }
 
     // 'a == b' o 'a != b'
     @Override
-    public NodoASTy visitExprIgualdad(YParser.ExprIgualdadContext ctx) {
+    public NodoAST visitExprIgualdad(YParser.ExprIgualdadContext ctx) {
         return construirBinaria(ctx, ctx.expresion(0), ctx.expresion(1), ctx.getChild(1).getText());
     }
 
     // 'a && b'
     @Override
-    public NodoASTy visitExprAnd(YParser.ExprAndContext ctx) {
+    public NodoAST visitExprAnd(YParser.ExprAndContext ctx) {
         return construirBinaria(ctx, ctx.expresion(0), ctx.expresion(1), "&&");
     }
 
     // 'a || b'
     @Override
-    public NodoASTy visitExprOr(YParser.ExprOrContext ctx) {
+    public NodoAST visitExprOr(YParser.ExprOrContext ctx) {
         return construirBinaria(ctx,ctx.expresion(0), ctx.expresion(1), "||");
     }
 
     // Construye un NodoExpr.Binaria a partir de dos subexpresiones
-    private NodoExpr construirBinaria(org.antlr.v4.runtime.ParserRuleContext ctx,
+    private NodoExprComun construirBinaria(org.antlr.v4.runtime.ParserRuleContext ctx,
                                       YParser.ExpresionContext izqCtx,
                                       YParser.ExpresionContext derCtx,
                                       String operador) {
         if (izqCtx == null || derCtx == null) {
             return null;
         }
-        NodoExpr izq = (NodoExpr) visit(izqCtx);
-        NodoExpr der = (NodoExpr) visit(derCtx);
+        NodoExprComun izq = (NodoExprComun) visit(izqCtx);
+        NodoExprComun der = (NodoExprComun) visit(derCtx);
         if (izq == null || der == null) {
             return  null;
         }
@@ -476,7 +483,7 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
     // '-expr' o '!expr'
     @Override
-    public NodoASTy visitExprUnaria(YParser.ExprUnariaContext ctx) {
+    public NodoAST visitExprUnaria(YParser.ExprUnariaContext ctx) {
         String operador;
         if (ctx.MENOS() != null) {
             operador = "-";
@@ -486,7 +493,7 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
             return null;
         }
 
-        NodoExpr operando = (NodoExpr) visit(ctx.expresion());
+        NodoExprComun operando = (NodoExprComun) visit(ctx.expresion());
         if (operando == null) {
             return null;
         }
@@ -495,16 +502,16 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
     // 'nombre(args)'  ->  NodoExpr.LlamadaFuncion
     @Override
-    public NodoASTy visitExprLlamadaFuncion(YParser.ExprLlamadaFuncionContext ctx) {
+    public NodoAST visitExprLlamadaFuncion(YParser.ExprLlamadaFuncionContext ctx) {
         if (ctx.ID() == null) {
             return null;
         }
-        List<NodoExpr> argumentos = new ArrayList<>();
+        List<NodoExprComun> argumentos = new ArrayList<>();
         if (ctx.argumentos() != null) {
             for (YParser.ExpresionContext e : ctx.argumentos().expresion()) {
-                NodoASTy nodo = visit(e);
-                if (nodo instanceof NodoExpr) {
-                    argumentos.add((NodoExpr) nodo);
+                NodoAST nodo = visit(e);
+                if (nodo instanceof NodoExprComun) {
+                    argumentos.add((NodoExprComun) nodo);
                 }
             }
         }
@@ -512,27 +519,27 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
     }
 
     @Override
-    public NodoASTy visitArgumentos(YParser.ArgumentosContext ctx) {
+    public NodoAST visitArgumentos(YParser.ArgumentosContext ctx) {
         return null;
     }
 
     // 'si/sino.../contrario'  ->  NodoSentencia.Condicional.
     @Override
-    public NodoASTy visitCondicional(YParser.CondicionalContext ctx) {
-        NodoExpr condicionSi = (NodoExpr) visit(ctx.expresion());
-        List<NodoSentencia> cuerpoSi = construirBloque(ctx.bloque(0));
+    public NodoAST visitCondicional(YParser.CondicionalContext ctx) {
+        NodoExprComun condicionSi = (NodoExprComun) visit(ctx.expresion());
+        List<NodoSentenciaComun> cuerpoSi = construirBloque(ctx.bloque(0));
 
         // Cada 'sino' es una rama; ahora puede haber varias.
         List<RamaSino> ramas = new ArrayList<>();
         for (YParser.RamaSinoContext r : ctx.ramaSino()) {
-            NodoExpr condicionSino = (NodoExpr) visit(r.expresion());
-            List<NodoSentencia> cuerpoSino = construirBloque(r.bloque());
+            NodoExprComun condicionSino = (NodoExprComun) visit(r.expresion());
+            List<NodoSentenciaComun> cuerpoSino = construirBloque(r.bloque());
             ramas.add(new RamaSino(linea(r), columna(r), condicionSino, cuerpoSino));
         }
 
         // 'contrario' opcional: es el segundo bloque directo de la regla
         // (los bloques de los 'sino' viven dentro de ramaSino).
-        List<NodoSentencia> cuerpoContrario = null;
+        List<NodoSentenciaComun> cuerpoContrario = null;
         if (ctx.CONTRARIO() != null) {
             cuerpoContrario = construirBloque(ctx.bloque(1));
         }
@@ -543,12 +550,12 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
     // 'elegir (expr): caso ... siempre ...'  ->  NodoSentencia.Elegir
     @Override
-    public NodoASTy visitElegir(YParser.ElegirContext ctx) {
-        NodoExpr expresion = (NodoExpr) visit(ctx.expresion());
+    public NodoAST visitElegir(YParser.ElegirContext ctx) {
+        NodoExprComun expresion = (NodoExprComun) visit(ctx.expresion());
 
         List<CasoElegir> casos = new ArrayList<>();
         for (YParser.CasoContext c : ctx.caso()) {
-            NodoASTy nodo = visit(c);
+            NodoAST nodo = visit(c);
             if (nodo instanceof CasoElegir) {
                 casos.add((CasoElegir) nodo);
             }
@@ -556,7 +563,7 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
         SiempreElegir siempre = null;
         if (ctx.siempre() != null) {
-            NodoASTy nodo = visit(ctx.siempre());
+            NodoAST nodo = visit(ctx.siempre());
             if (nodo instanceof SiempreElegir) {
                 siempre = (SiempreElegir) nodo;
             }
@@ -567,66 +574,66 @@ public class ASTBuilder extends YParserBaseVisitor<NodoASTy> {
 
     // 'caso N: ...'  ->  NodoSentencia.CasoElegir
     @Override
-    public NodoASTy visitCaso(YParser.CasoContext ctx) {
-        NodoExpr valor = (NodoExpr) visit(ctx.literal());
+    public NodoAST visitCaso(YParser.CasoContext ctx) {
+        NodoExprComun valor = (NodoExprComun) visit(ctx.literal());
         if (valor == null) {
             return null;
         }
-        List<NodoSentencia> cuerpo = construirBloque(ctx.bloque());
+        List<NodoSentenciaComun> cuerpo = construirBloque(ctx.bloque());
         return new CasoElegir(linea(ctx), columna(ctx), valor, cuerpo);
     }
 
     // 'siempre: ...'  ->  NodoSentencia.SiempreElegir.
     @Override
-    public NodoASTy visitSiempre(YParser.SiempreContext ctx) {
-        List<NodoSentencia> cuerpo = construirBloque(ctx.bloque());
+    public NodoAST visitSiempre(YParser.SiempreContext ctx) {
+        List<NodoSentenciaComun> cuerpo = construirBloque(ctx.bloque());
         return new SiempreElegir(linea(ctx), columna(ctx), cuerpo);
     }
 
     // 'para (init; cond; act): ...'  ->  NodoSentencia.CicloPara
     @Override
-    public NodoASTy visitCicloPara(YParser.CicloParaContext ctx) {
+    public NodoAST visitCicloPara(YParser.CicloParaContext ctx) {
         String tipo = normalizarTipo(ctx.inicializacionPara().tipo().getText());
         String nombre = ctx.inicializacionPara().ID().getText();
-        NodoExpr valorInicial = (NodoExpr) visit(ctx.inicializacionPara().expresion());
+        NodoExprComun valorInicial = (NodoExprComun) visit(ctx.inicializacionPara().expresion());
 
-        NodoExpr condicion = (NodoExpr) visit(ctx.condicionPara().expresion());
+        NodoExprComun condicion = (NodoExprComun) visit(ctx.condicionPara().expresion());
 
         String operadorActualizacion = ctx.actualizacionPara().INCREMENTO() != null ? "++" : "--";
 
-        List<NodoSentencia> cuerpo = construirBloque(ctx.bloque());
+        List<NodoSentenciaComun> cuerpo = construirBloque(ctx.bloque());
 
         return new CicloPara(linea(ctx), columna(ctx), tipo, nombre, valorInicial, condicion, operadorActualizacion, cuerpo);
     }
 
     @Override
-    public NodoASTy visitInicializacionPara(YParser.InicializacionParaContext ctx) {
+    public NodoAST visitInicializacionPara(YParser.InicializacionParaContext ctx) {
         return null;
     }
 
     @Override
-    public NodoASTy visitCondicionPara(YParser.CondicionParaContext ctx) {
+    public NodoAST visitCondicionPara(YParser.CondicionParaContext ctx) {
         return null;
     }
 
     @Override
-    public NodoASTy visitActualizacionPara(YParser.ActualizacionParaContext ctx) {
+    public NodoAST visitActualizacionPara(YParser.ActualizacionParaContext ctx) {
         return null;
     }
 
     // 'mientras (cond) hacer ...'  ->  NodoSentencia.CicloMientras.
     @Override
-    public NodoASTy visitCicloMientras(YParser.CicloMientrasContext ctx) {
-        NodoExpr condicion = (NodoExpr) visit(ctx.expresion());
-        List<NodoSentencia> cuerpo = construirBloque(ctx.bloque());
+    public NodoAST visitCicloMientras(YParser.CicloMientrasContext ctx) {
+        NodoExprComun condicion = (NodoExprComun) visit(ctx.expresion());
+        List<NodoSentenciaComun> cuerpo = construirBloque(ctx.bloque());
         return new CicloMientras(linea(ctx), columna(ctx), condicion, cuerpo);
     }
 
     // 'hacer: ... mientras (cond)'  ->  NodoSentencia.CicloHacerMientras.
     @Override
-    public NodoASTy visitCicloHacerMientras(YParser.CicloHacerMientrasContext ctx) {
-        List<NodoSentencia> cuerpo = construirBloque(ctx.bloque());
-        NodoExpr condicion = (NodoExpr) visit(ctx.expresion());
+    public NodoAST visitCicloHacerMientras(YParser.CicloHacerMientrasContext ctx) {
+        List<NodoSentenciaComun> cuerpo = construirBloque(ctx.bloque());
+        NodoExprComun condicion = (NodoExprComun) visit(ctx.expresion());
         return new CicloHacerMientras(linea(ctx), columna(ctx), cuerpo, condicion);
     }
 

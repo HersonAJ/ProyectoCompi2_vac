@@ -1,29 +1,32 @@
 package com.example.stack_over_pig2.zetariano.ast.nodos;
 
+import com.example.stack_over_pig2.comun.NodoExprComun;
+import com.example.stack_over_pig2.comun.expr.*;
 import com.example.stack_over_pig2.zetariano.ast.nodos.expr.*;
-import com.example.stack_over_pig2.zetariano.ast.nodos.expr.LiteralEnteroZ;
 
-public sealed interface NodoExprZ extends NodoASTz permits
-        LiteralEnteroZ,
-        LiteralDecimalZ,
-        LiteralCadenaZ,
-        LiteralCaracterZ,
-        LiteralBoolZ,
+
+public sealed interface NodoExprZ extends NodoExprComun permits
+        //Nodos comunes
+        LiteralEntero,
+        LiteralDecimal,
+        LiteralCadena,
+        LiteralCaracter,
+        LiteralBool,
+        Identificador,
+        AccesoArray,
+        AccesoAtributo,
+        Binaria ,
+        IncrementoDecremento,
+        LlamadaFuncion,
+        LlamadaMetodo,
+
+        //nodos especificos
         LiteralNuloZ,
         ListaLiteralZ,
-        IdentificadorZ,
-        AccesoArrayZ,
-        AccesoAtributoZ,
-        BinariaZ,
         UnariaZ,
-        IncrementoDecrementoZ,
         TernariaZ,
-        LlamadaFuncionZ,
-        LlamadaMetodoZ,
         InstanciaObjetoZ,
         ArregloNuevoZ,
         ObjetoActualZ,
         LlamadaMetodoSuperZ {
-
-    TipoNodoExprZ tipoNodo();
 }

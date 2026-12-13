@@ -1,7 +1,8 @@
 package com.example.stack_over_pig2.Y.ast.nodos.expr;
 
 import com.example.stack_over_pig2.Y.ast.nodos.NodoExpr;
-import com.example.stack_over_pig2.Y.ast.nodos.TipoNodoExpr;
+import com.example.stack_over_pig2.comun.TipoNodoExpr;
+
 
 public record Leer(int linea, int columna) implements NodoExpr {
     @Override

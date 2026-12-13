@@ -1,13 +1,16 @@
 package com.example.stack_over_pig2.zetariano.ast.nodos.sentencias;
 
+import com.example.stack_over_pig2.comun.NodoExprComun;
+import com.example.stack_over_pig2.comun.NodoSentenciaComun;
+import com.example.stack_over_pig2.comun.TipoNodoSentencia;
 import com.example.stack_over_pig2.zetariano.ast.nodos.NodoExprZ;
 import com.example.stack_over_pig2.zetariano.ast.nodos.NodoSentenciaZ;
 import com.example.stack_over_pig2.zetariano.ast.nodos.TipoNodoSentenciaZ;
 
 import java.util.List;
 
-public record CasoSwitchZ(int linea, int columna, NodoExprZ valor,
-                          List<NodoSentenciaZ> cuerpo) implements NodoSentenciaZ {
+public record CasoSwitchZ(int linea, int columna, NodoExprComun valor,
+                          List<NodoSentenciaComun> cuerpo) implements NodoSentenciaZ {
     @Override
-    public TipoNodoSentenciaZ tipoNodo() { return TipoNodoSentenciaZ.CASO_SWITCH; }
+    public TipoNodoSentencia tipoNodo() { return TipoNodoSentencia.CASO_SWITCH; }
 }

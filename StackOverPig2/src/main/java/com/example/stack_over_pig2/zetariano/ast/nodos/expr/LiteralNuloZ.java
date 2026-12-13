@@ -1,9 +1,10 @@
 package com.example.stack_over_pig2.zetariano.ast.nodos.expr;
 
+import com.example.stack_over_pig2.comun.TipoNodoExpr;
 import com.example.stack_over_pig2.zetariano.ast.nodos.NodoExprZ;
 import com.example.stack_over_pig2.zetariano.ast.nodos.TipoNodoExprZ;
 
 public record LiteralNuloZ(int linea, int columna) implements NodoExprZ {
     @Override
-    public TipoNodoExprZ tipoNodo() { return TipoNodoExprZ.LITERAL_NULO; }
+    public TipoNodoExpr tipoNodo() { return TipoNodoExpr.LITERAL_NULO; }
 }
