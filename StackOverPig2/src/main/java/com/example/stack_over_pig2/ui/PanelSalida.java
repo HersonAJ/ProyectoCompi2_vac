@@ -1,15 +1,19 @@
 package com.example.stack_over_pig2.ui;
 
+import com.example.stack_over_pig2.comun.semantica.EntradaSimbolo;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.text.Font;
+
+import java.util.List;
 
 public class PanelSalida extends TabPane {
 
     private final TextArea txtConsola;
     private final TextArea txtErrores;
     private final TextArea txtRiscV;
+    private final PanelTablaSimbolos panelTabla;
 
     public PanelSalida() {
         setTabClosingPolicy(TabClosingPolicy.UNAVAILABLE);
@@ -17,11 +21,13 @@ public class PanelSalida extends TabPane {
         txtConsola = crearAreaTerminal();
         txtErrores = crearAreaTerminal();
         txtRiscV = crearAreaTerminal();
+        panelTabla = new PanelTablaSimbolos();
 
         getTabs().addAll(
                 new Tab("Consola", txtConsola),
                 new Tab("Errores", txtErrores),
-                new Tab("Código RISC-V", txtRiscV)
+                new Tab("Código RISC-V", txtRiscV),
+                new Tab("Tabla de Símbolos", panelTabla)
         );
     }
 
@@ -57,9 +63,20 @@ public class PanelSalida extends TabPane {
         txtConsola.clear();
         txtErrores.clear();
         txtRiscV.clear();
+        panelTabla.limpiar();
     }
 
     public void seleccionarTabCuartetas() {
         getSelectionModel().select(2);
+    }
+
+    public void seleccionarTabTablaSimbolos() {
+        getSelectionModel().select(3);
+    }
+
+    // NUEVO: muestra la tabla de símbolos de cualquier lenguaje
+    public void mostrarTablaSimbolos(List<EntradaSimbolo> entradas) {
+        panelTabla.setEntradas(entradas);
+        seleccionarTabTablaSimbolos();
     }
 }
