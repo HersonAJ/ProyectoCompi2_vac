@@ -9,13 +9,21 @@ module StackOverPig2 {
     exports com.example.stack_over_pig2.Y.ast.nodos;
     exports com.example.stack_over_pig2.Y.ast.nodos.expr;
     exports com.example.stack_over_pig2.Y.ast.nodos.sentencias;
+    exports com.example.stack_over_pig2.Y.semantica.tabla_tipos;
 
     exports com.example.stack_over_pig2.zetariano.ast.nodos;
     exports com.example.stack_over_pig2.zetariano.ast.nodos.sentencias;
+    exports com.example.stack_over_pig2.zetariano.semantica.tabla_tipos;
 
     exports com.example.stack_over_pig2.piglatin.ast.nodos;
     exports com.example.stack_over_pig2.piglatin.ast.nodos.expr;
     exports com.example.stack_over_pig2.piglatin.ast.nodos.sentencias;
+    exports com.example.stack_over_pig2.piglatin.semantica.tabla_tipos;
+
+    exports com.example.stack_over_pig2.comun.semantica;
+
+
+    opens com.example.stack_over_pig2.zetariano.semantica.tabla_tipos to org.junit.platform.commons;
 
     exports com.example.stack_over_pig2.ui;
 }
