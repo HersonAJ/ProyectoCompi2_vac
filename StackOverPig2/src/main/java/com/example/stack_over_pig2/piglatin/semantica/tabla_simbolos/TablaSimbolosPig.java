@@ -44,11 +44,13 @@ public class TablaSimbolosPig extends TablaSimboloBase {
     }
 
     //estructuras importadas de .y
-    public void declararEstructura(String nombre, Map<String, String> atributos,
-                                   Map<String, Integer> dimensiones) {
+    public boolean declararEstructura(String nombre, Map<String, String> atributos,
+                                      Map<String, Integer> dimensiones) {
+        if (nombreEnUso(nombre)) return false;
         estructuras.put(nombre, new DefinicionEstructura(nombre, atributos, dimensiones));
-        registro.add(new EntradaSimbolo(siguienteId++, nombre, Categoria.ESTRUCTURA_DEF,
-                "estructura", atributos.size(), "importado", 1));
+        registrar(nombre, Categoria.ESTRUCTURA_DEF, "estructura", atributos.size(),
+                AMBITO_IMPORTADO, 1, null);
+        return true;
     }
 
     public Optional<DefinicionEstructura> buscarEstructura(String nombre) {
@@ -56,9 +58,12 @@ public class TablaSimbolosPig extends TablaSimboloBase {
     }
 
     //Funciones importadas de .y
-    public void declararFuncion(String nombre, List<Parametro> parametros, String tipoRetorno) {
+    public boolean declararFuncion(String nombre, List<Parametro> parametros, String tipoRetorno) {
+        if (funciones.containsKey(nombre)) return false;
         funciones.put(nombre, new DefinicionFuncion(nombre, parametros, tipoRetorno));
-        registro.add(new EntradaSimbolo(siguienteId++, nombre, Categoria.FUNCION, tipoRetorno, parametros.size(), "importado", 1));
+        registrar(nombre, Categoria.FUNCION, tipoRetorno, parametros.size(),
+                AMBITO_IMPORTADO, 1, null);
+        return true;
     }
 
     public Optional<DefinicionFuncion> buscarFuncion(String nombre) {
@@ -66,10 +71,13 @@ public class TablaSimbolosPig extends TablaSimboloBase {
     }
 
     //Clases importadas de .z
-    public void declararClase(DefinicionClase clase) {
+    public boolean declararClase(DefinicionClase clase) {
+        if (nombreEnUso(clase.nombre())) return false;
         clases.put(clase.nombre(), clase);
-        registro.add(new EntradaSimbolo(siguienteId++, clase.nombre(), Categoria.CLASE,
-                "clase", clase.metodos().size(), "importado", 1));
+        registrar(clase.nombre(), Categoria.CLASE, "clase", clase.metodos().size(),
+                AMBITO_IMPORTADO, 1,
+                clase.superclase() != null ? "extiende " + clase.superclase() : null);
+        return true;
     }
 
     public Optional<DefinicionClase> buscarClase(String nombre) {
@@ -124,6 +132,7 @@ public class TablaSimbolosPig extends TablaSimboloBase {
     public int asignarOffsetVariable(String nombre) {
         int offset = -siguienteOffset;
         siguienteOffset += 8; // RV64: 8 bytes por slot
+        actualizarOffsetVariable(nombre, offset);
         return offset;
     }
 
@@ -131,6 +140,7 @@ public class TablaSimbolosPig extends TablaSimboloBase {
     public int asignarOffsetVariableConTamano(String nombre, int tamano) {
         int offset = -(siguienteOffset + 8 * (tamano - 1));
         siguienteOffset += 8 * tamano;
+        actualizarOffsetVariable(nombre, offset);
         return offset;
     }
 

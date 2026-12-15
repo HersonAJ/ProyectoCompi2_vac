@@ -27,6 +27,7 @@ public class TablaSimbolosZ extends TablaSimboloBase {
     //variables locales con detalle
     private final Map<String, SimboloVariableZ> detalleVariables = new LinkedHashMap<>();
 
+    @Override
     public boolean declararVariable(String nombre, String tipo, int dimensiones, Integer tamano) {
         if (!agregar(nombre, new SimboloBase(nombre, tipo, dimensiones, tamano))) return false;
         detalleVariables.put(nombre, new SimboloVariableZ(nombre, tipo, dimensiones, tamano));
@@ -35,6 +36,7 @@ public class TablaSimbolosZ extends TablaSimboloBase {
         return true;
     }
 
+    @Override
     public boolean declararVariable(String nombre, String tipo) {
         return declararVariable(nombre, tipo, 0, null);
     }
@@ -48,7 +50,8 @@ public class TablaSimbolosZ extends TablaSimboloBase {
         this.nombreClase = nombre;
         this.superclase = superclase;
         this.visibilidadClase = visibilidad;
-        registrar(nombre, Categoria.CLASE, nombre, 0, "global");
+        registrar(nombre, Categoria.CLASE, nombre, 0, AMBITO_GLOBAL,
+                visibilidad + (superclase != null ? ", extiende " + superclase : ""));
     }
 
 
@@ -62,7 +65,8 @@ public class TablaSimbolosZ extends TablaSimboloBase {
             return false;
         }
         atributos.put(nombre, new SimboloAtributo(nombre, tipo, dimensiones, visibilidad, nombreClase));
-        registro.add(new EntradaSimbolo(siguienteId++, nombre, Categoria.ATRIBUTO, tipo, 0, "clase", alcanceActual()));
+        registrar(nombre, Categoria.ATRIBUTO, tipo, 0, AMBITO_CLASE,
+                visibilidad + (dimensiones > 0 ? ", " + dimensiones + " dim." : ""));
         return true;
     }
 
@@ -85,8 +89,8 @@ public class TablaSimbolosZ extends TablaSimboloBase {
             return false;
         }
         firmas.add(nueva);
-        registro.add(new EntradaSimbolo(siguienteId++, nombre, Categoria.CONSTRUCTOR, null,
-                parametros.size(), "clase", alcanceActual()));
+        registrar(nombre, Categoria.CONSTRUCTOR, null, parametros.size(), AMBITO_CLASE,
+                visibilidad + " (" + String.join(", ", nueva.tiposParametros()) + ")");
         return true;
     }
 
@@ -103,8 +107,9 @@ public class TablaSimbolosZ extends TablaSimboloBase {
             return false;
         }
         firmas.add(nueva);
-        registro.add(new EntradaSimbolo(siguienteId++, nombre, Categoria.METODO, tipoRetorno,
-                parametros.size(), "clase", alcanceActual()));
+        registrar(nombre, Categoria.METODO, tipoRetorno, parametros.size(), AMBITO_CLASE,
+                visibilidad + (esOverride ? ", @Override" : "")
+                        + " (" + String.join(", ", nueva.tiposParametros()) + ")");
         return true;
     }
 

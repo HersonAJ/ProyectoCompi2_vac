@@ -4,6 +4,14 @@ import java.util.*;
 
 public class TablaSimboloBase {
 
+    public static final String AMBITO_GLOBAL = "global";
+    public static final String AMBITO_CLASE = "clase";
+    public static final String AMBITO_IMPORTADO = "importado";
+
+    public static String ambitoFuncion(String nombre) {
+        return "función " + nombre;
+    }
+
     //Scope = una tabla de simbolos por alcance
     protected static class Scope {
         public final String etiqueta;
@@ -17,6 +25,18 @@ public class TablaSimboloBase {
     protected final Deque<Scope>  pila = new ArrayDeque<>();
     protected final List<EntradaSimbolo> registro = new ArrayList<>();
     protected int siguienteId = 1;
+
+    private int lineaActual = 0;
+    private int columnaActual = 0;
+
+    public TablaSimboloBase() {
+        entrarScope(AMBITO_GLOBAL);
+    }
+
+    public void posicion(int linea, int columna) {
+        this.lineaActual = linea;
+        this.columnaActual = columna;
+    }
 
     //operaciones basicas
     public void entrarScope(String etiqueta) {
@@ -60,24 +80,35 @@ public class TablaSimboloBase {
         return Optional.empty();
     }
 
-    //declaracio de variable
-    public boolean declararVariable(String nombre, String tipo, int dimensiones, Integer tamano) {
+    protected boolean declararVariable(String nombre, String tipo, int dimensiones, Integer tamano) {
         SimboloBase simbolo = new SimboloBase(nombre, tipo, dimensiones, tamano);
         if (!agregar(nombre, simbolo)) {
             return false;
         }
-        registrar(nombre, Categoria.VARIABLE, tipo, 0, ambitoActual());
+        registrar(nombre, dimensiones > 0 ? Categoria.ARREGLO : Categoria.VARIABLE,
+                tipo, 0, ambitoActual());
         return true;
     }
 
-    public boolean declararVariable(String nombre, String tipo) {
+    protected boolean declararVariable(String nombre, String tipo) {
         return declararVariable(nombre, tipo, 0, null);
     }
 
     //registros para la interfaz visual
     protected void registrar(String nombre, Categoria categoria, String tipo,
                              int numParametros, String ambito) {
-        registro.add(new EntradaSimbolo(siguienteId++, nombre, categoria, tipo, numParametros, ambito, alcanceActual()));
+        registrar(nombre, categoria, tipo, numParametros, ambito, alcanceActual(), null);
+    }
+
+    protected void registrar(String nombre, Categoria categoria, String tipo,
+                             int numParametros, String ambito, String detalle) {
+        registrar(nombre, categoria, tipo, numParametros, ambito, alcanceActual(), detalle);
+    }
+
+    protected void registrar(String nombre, Categoria categoria, String tipo,
+                             int numParametros, String ambito, int alcance, String detalle) {
+        registro.add(new EntradaSimbolo(siguienteId++, nombre, categoria, tipo,
+                numParametros, ambito, alcance, lineaActual, columnaActual, detalle));
     }
 
     public List<EntradaSimbolo> getRegistroCompleto() {

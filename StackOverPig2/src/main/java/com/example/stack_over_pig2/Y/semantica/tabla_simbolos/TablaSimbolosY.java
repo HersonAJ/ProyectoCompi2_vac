@@ -29,6 +29,7 @@ public class TablaSimbolosY  extends TablaSimboloBase {
         return true;
     }
 
+    @Override
     public boolean declararVariable(String nombre, String tipo) {
         return declararVariable(nombre, tipo, false,0, false, null, List.of(), false);
     }
@@ -58,7 +59,7 @@ public class TablaSimbolosY  extends TablaSimboloBase {
     public boolean declararFuncion(String nombre, List<Parametro> parametros, String tipoRetorno) {
         if (funciones.containsKey(nombre)) return false;
         funciones.put(nombre, new DefinicionFuncion(nombre, parametros, tipoRetorno));
-        registrar(nombre, Categoria.FUNCION, tipoRetorno, parametros.size(), "global");
+        registrar(nombre, Categoria.FUNCION, tipoRetorno, parametros.size(), AMBITO_GLOBAL);
         return true;
     }
 
