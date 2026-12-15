@@ -123,4 +123,12 @@ public class TablaSimboloBase {
     protected boolean existeEnScopeActual(String nombre) {
         return pila.peek().tabla.containsKey(nombre);
     }
+
+    public static String ambitoMetodo(String nombre) {
+        return "metodo " + nombre;
+    }
+
+    public static String ambitoConstructor(String nombre) {
+        return "constructor " + nombre;
+    }
 }
