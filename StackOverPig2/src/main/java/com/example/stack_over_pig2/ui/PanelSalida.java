@@ -1,6 +1,7 @@
 package com.example.stack_over_pig2.ui;
 
 import com.example.stack_over_pig2.comun.semantica.EntradaSimbolo;
+import com.example.stack_over_pig2.comun.semantica.EntradaTipo;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
@@ -14,6 +15,7 @@ public class PanelSalida extends TabPane {
     private final TextArea txtErrores;
     private final TextArea txtRiscV;
     private final PanelTablaSimbolos panelTabla;
+    private final PanelTablaTipos panelTipos;
 
     public PanelSalida() {
         setTabClosingPolicy(TabClosingPolicy.UNAVAILABLE);
@@ -22,12 +24,14 @@ public class PanelSalida extends TabPane {
         txtErrores = crearAreaTerminal();
         txtRiscV = crearAreaTerminal();
         panelTabla = new PanelTablaSimbolos();
+        panelTipos = new PanelTablaTipos();
 
         getTabs().addAll(
                 new Tab("Consola", txtConsola),
                 new Tab("Errores", txtErrores),
                 new Tab("Código RISC-V", txtRiscV),
-                new Tab("Tabla de Símbolos", panelTabla)
+                new Tab("Tabla de Símbolos", panelTabla),
+                new Tab("Tabla de Tipos", panelTipos)
         );
     }
 
@@ -64,6 +68,7 @@ public class PanelSalida extends TabPane {
         txtErrores.clear();
         txtRiscV.clear();
         panelTabla.limpiar();
+        panelTipos.limpiar();
     }
 
     public void seleccionarTabCuartetas() {
@@ -74,9 +79,17 @@ public class PanelSalida extends TabPane {
         getSelectionModel().select(3);
     }
 
-    // NUEVO: muestra la tabla de símbolos de cualquier lenguaje
+    public void seleccionarTabTablaTipos() {
+        getSelectionModel().select(4);
+    }
+
     public void mostrarTablaSimbolos(List<EntradaSimbolo> entradas) {
         panelTabla.setEntradas(entradas);
         seleccionarTabTablaSimbolos();
+    }
+
+    public void mostrarTablaTipos(List<EntradaTipo> entradas) {
+        panelTipos.setEntradas(entradas);
+        seleccionarTabTablaTipos();
     }
 }

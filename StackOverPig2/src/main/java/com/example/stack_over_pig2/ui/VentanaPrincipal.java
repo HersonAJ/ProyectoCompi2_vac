@@ -3,10 +3,9 @@ package com.example.stack_over_pig2.ui;
 import javafx.geometry.Orientation;
 import javafx.scene.control.Label;
 import javafx.scene.control.SplitPane;
-import javafx.scene.control.TreeItem;
-import javafx.scene.control.TreeView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
+import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
 
 import java.io.File;
@@ -18,45 +17,47 @@ public class VentanaPrincipal {
     private final MenuPrincipal menu;
     private final PanelEditores panelEditores;
     private final PanelSalida panelSalida;
-    private final TreeView<File> arbol;
+    private final ArbolTrabajo arbol;
 
     public VentanaPrincipal(Stage stage) {
         this.stage = stage;
         this.raiz = new BorderPane();
 
-        // 1) Primero crea los paneles
         panelEditores = new PanelEditores();
         panelSalida = new PanelSalida();
 
-        // 2) Ahora sí, el menú puede capturarlos sin problema
         menu = new MenuPrincipal(stage);
         menu.onAnalizar = () -> panelSalida.imprimirConsola(">> Analizar");
         menu.onCompilar = () -> panelSalida.imprimirConsola(">> Compilar");
         menu.onNuevoArchivo = () -> panelEditores.nuevoArchivoVacio("nuevo.y");
+        menu.onAbrirCarpeta = this::accionAbrirCarpeta;   // <-- nuevo
         menu.onSalir = stage::close;
         raiz.setTop(menu.getBarra());
 
-        // 3) Árbol
-        arbol = new TreeView<>();
+        arbol = new ArbolTrabajo();
         arbol.setPrefWidth(240);
-        TreeItem<File> raizArbol = new TreeItem<>(new File(""));
-        raizArbol.setExpanded(true);
-        arbol.setRoot(raizArbol);
         raiz.setLeft(arbol);
 
-        // 4) Split central
         SplitPane splitCentral = new SplitPane(panelEditores, panelSalida);
         splitCentral.setOrientation(Orientation.VERTICAL);
         splitCentral.setDividerPositions(0.7);
         raiz.setCenter(splitCentral);
 
-        // 5) Barra de estado
         Label barraEstado = new Label("");
         barraEstado.setMaxWidth(Double.MAX_VALUE);
         barraEstado.setStyle("-fx-padding: 4 8 4 8; -fx-background-color: #e0e0e0;");
         raiz.setBottom(barraEstado);
 
         panelSalida.imprimirConsola("");
+    }
+
+    private void accionAbrirCarpeta() {
+        DirectoryChooser chooser = new DirectoryChooser();
+        chooser.setTitle("Abrir carpeta del proyecto");
+        File carpeta = chooser.showDialog(stage);
+        if (carpeta != null) {
+            arbol.abrirCarpeta(carpeta);
+        }
     }
 
     public BorderPane getRaiz() { return raiz; }
