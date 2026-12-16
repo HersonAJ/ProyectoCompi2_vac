@@ -105,7 +105,7 @@ public class ServicioCompilacionZ {
                     List.of("El AST resultante es nulo"));
         }
 
-        // 4. SEMANTICA (simplificada: sin paquete)
+        // 4. SEMANTICA
         ValidadorSemanticoZ validador = new ValidadorSemanticoZ();
         List<ErrorSemantico> erroresSemanticos;
         try {
