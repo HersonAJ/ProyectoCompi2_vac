@@ -6,12 +6,10 @@ public class TablaTiposBase {
 
     public static final int BYTES_REFERENCIA = 8;
 
-    // lista ordenada por ID (para la vista) e índice por nombre (para buscar)
     protected final List<EntradaTipo> entradas = new ArrayList<>();
     protected final Map<String, EntradaTipo> porNombre = new LinkedHashMap<>();
 
     // REGISTRO
-    /** Devuelve false si el nombre ya existe. */
     public boolean registrarPrimitivo(String nombre, int bytes) {
         return agregar(nombre, CategoriaTipo.PRIMITIVO, null, null, 0, bytes, false,
                 TablaSimboloBase.AMBITO_GLOBAL);
@@ -21,15 +19,10 @@ public class TablaTiposBase {
         return agregar(nombre, CategoriaTipo.ESTRUCTURA, null, null, 0, BYTES_REFERENCIA, true, ambito);
     }
 
-    /** 'padre' puede ser null; se guarda el nombre porque el padre puede registrarse después. */
     public boolean registrarClase(String nombre, String padre, String ambito) {
         return agregar(nombre, CategoriaTipo.CLASE, null, padre, 0, BYTES_REFERENCIA, true, ambito);
     }
 
-    /**
-     * Devuelve el tipo arreglo 'base[]...[]' con 'dimensiones' corchetes; lo crea si no existía.
-     * Vacío si el tipo base no está registrado o si base es a su vez un arreglo.
-     */
     public Optional<EntradaTipo> obtenerOCrearArreglo(String nombreBase, int dimensiones) {
         if (dimensiones < 1) return Optional.empty();
         EntradaTipo base = porNombre.get(nombreBase);
@@ -56,7 +49,6 @@ public class TablaTiposBase {
     public List<EntradaTipo> getRegistroCompleto() {
         return Collections.unmodifiableList(entradas);
     }
-    /** Tipo "primitivo" del lenguaje que en memoria es una referencia (cadenas): 8 bytes, esReferencia = true. */
     public boolean registrarCadena(String nombre) {
         return agregar(nombre, CategoriaTipo.PRIMITIVO, null, null, 0, BYTES_REFERENCIA, true,
                 TablaSimboloBase.AMBITO_GLOBAL);

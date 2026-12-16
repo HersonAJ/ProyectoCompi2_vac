@@ -13,7 +13,6 @@ public class TablaTiposPig extends TablaTiposBase {
         registrarCadena("textum");
     }
 
-    // En Pig tod lo que no es primitivo viene de un import (.y o .z)
     public boolean declararEstructuraImportada(String nombre) {
         return registrarEstructura(nombre, TablaSimboloBase.AMBITO_IMPORTADO);
     }

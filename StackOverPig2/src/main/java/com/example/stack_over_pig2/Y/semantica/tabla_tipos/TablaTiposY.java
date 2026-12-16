@@ -13,7 +13,6 @@ public class TablaTiposY extends TablaTiposBase {
         registrarCadena("cadena");
     }
 
-    /** Estructura global, o local a una función: en ese caso pasa AMBITO "función X". */
     public boolean declararEstructura(String nombre, String ambito) {
         return registrarEstructura(nombre, ambito);
     }

@@ -17,7 +17,6 @@ public class TablaSimbolosY  extends TablaSimboloBase {
         super();
     }
 
-    /** Etiqueta del scope actual (para que la tabla de tipos use el mismo ámbito). */
     public String getAmbitoActual() {
         return ambitoActual();
     }
@@ -56,7 +55,6 @@ public class TablaSimbolosY  extends TablaSimboloBase {
         return partes.isEmpty() ? null : String.join("; ", partes);
     }
 
-    /** Busca desde el scope actual hacia arriba. */
     public Optional<SimboloVariableY> buscarVariableY(String nombre) {
         for (Scope s : pila) {
             Map<String, SimboloVariableY> m = variablesPorScope.get(s);
@@ -65,7 +63,7 @@ public class TablaSimbolosY  extends TablaSimboloBase {
         return Optional.empty();
     }
 
-    // ESTRUCTURAS (por scope: las locales de una función no se ven fuera)
+    // ESTRUCTURAS
     public boolean declaracionEstructura(String nombre, List<AtributoEstructura> atributosLista) {
         Map<String, DefinicionEstructura> delScope =
                 estructurasPorScope.computeIfAbsent(scopeActual(), k -> new LinkedHashMap<>());
@@ -73,7 +71,7 @@ public class TablaSimbolosY  extends TablaSimboloBase {
 
         Map<String, String> atributos = new LinkedHashMap<>();
         for (AtributoEstructura a : atributosLista) {
-            if (atributos.containsKey(a.nombre())) return false; // atributo repetido
+            if (atributos.containsKey(a.nombre())) return false;
             atributos.put(a.nombre(), a.tipo());
         }
         delScope.put(nombre, new DefinicionEstructura(nombre, atributos));
@@ -85,7 +83,6 @@ public class TablaSimbolosY  extends TablaSimboloBase {
         return true;
     }
 
-    /** Busca desde el scope actual hacia arriba (incluye estructuras locales de la función). */
     public Optional<DefinicionEstructura> buscarEstructura(String nombre) {
         for (Scope s : pila) {
             Map<String, DefinicionEstructura> m = estructurasPorScope.get(s);

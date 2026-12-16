@@ -85,26 +85,20 @@ public class TablaSimbolosPig extends TablaSimboloBase {
     }
 
     // HERENCIA
-
-    /** Superclase de una clase importada; null si no hereda de nadie o no se conoce. */
     private String superclaseDe(String clase) {
         DefinicionClase def = clases.get(clase);
         return def != null ? def.superclase() : null;
     }
 
-    /** true si 'sub' es 'sup' o hereda de ella (directa o indirectamente). */
     public boolean esSubtipo(String sub, String sup) {
         return jerarquia.esSubtipo(sub, sup);
     }
 
-    /** La clase y sus ancestros, de la más derivada a la raíz. */
     public List<String> cadenaDe(String clase) {
         return jerarquia.cadena(clase);
     }
 
     //Consultas
-
-    //devuelve tru si el nombre corresponde a algun simbolo importado
     public boolean esSimboloImportado(String nombre) {
         return estructuras.containsKey(nombre) || funciones.containsKey(nombre) || clases.containsKey(nombre);
     }
@@ -121,14 +115,10 @@ public class TablaSimbolosPig extends TablaSimboloBase {
         return Collections.unmodifiableMap(clases);
     }
 
-    // Devuelve true si el nombre ya está en uso por una estructura o una clase
     public boolean nombreEnUso(String nombre) {
         return estructuras.containsKey(nombre) || clases.containsKey(nombre);
     }
 
-    // OFFSETS DE MEMORIA
-
-    /** Asigna un offset (fp-relativo) a una variable escalar y lo devuelve. */
     public int asignarOffsetVariable(String nombre) {
         int offset = -siguienteOffset;
         siguienteOffset += 8; // RV64: 8 bytes por slot
@@ -136,7 +126,6 @@ public class TablaSimbolosPig extends TablaSimboloBase {
         return offset;
     }
 
-    /** Asigna un offset (fp-relativo) a un arreglo de 'tamano' elementos. */
     public int asignarOffsetVariableConTamano(String nombre, int tamano) {
         int offset = -(siguienteOffset + 8 * (tamano - 1));
         siguienteOffset += 8 * tamano;
@@ -144,7 +133,6 @@ public class TablaSimbolosPig extends TablaSimboloBase {
         return offset;
     }
 
-    /** Asigna un offset (fp-relativo) a un temporal. */
     public int asignarOffsetTemporal(int idTemporal) {
         String key = "t" + idTemporal;
         Integer existente = offsetsTemporales.get(key);
@@ -155,7 +143,6 @@ public class TablaSimbolosPig extends TablaSimboloBase {
         return offset;
     }
 
-    /** Tamaño total del marco (antes de redondear a múltiplo de 16). */
     public int getSiguienteOffset() {
         return siguienteOffset;
     }

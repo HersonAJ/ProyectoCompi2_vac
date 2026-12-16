@@ -44,7 +44,6 @@ public class TablaSimbolosZ extends TablaSimboloBase {
         return declararVariable(nombre, tipo, 0, null);
     }
 
-    /** Variable local visible desde el scope actual (sube por la pila). */
     public Optional<SimboloVariableZ> buscarVariableZ(String nombre) {
         for (Scope s : pila) {
             Map<String, SimboloVariableZ> m = variablesPorScope.get(s);
@@ -53,12 +52,10 @@ public class TablaSimbolosZ extends TablaSimboloBase {
         return Optional.empty();
     }
 
-    /** true si 'nombre' es una variable o parametro local (no un atributo). */
     public boolean existeVariableLocal(String nombre) {
         return buscarVariableZ(nombre).isPresent();
     }
 
-    /** Local primero y despues atributos propios o heredados (el 'this.' implicito). */
     public Optional<SimboloVariableZ> buscarVariable(String nombre) {
         Optional<SimboloVariableZ> local = buscarVariableZ(nombre);
         if (local.isPresent()) return local;
@@ -80,7 +77,6 @@ public class TablaSimbolosZ extends TablaSimboloBase {
     public Visibilidad getVisibilidadClase() { return visibilidadClase; }
 
     // ATRIBUTOS
-    /** Devuelve false si ya existe un atributo con ese nombre. */
     public boolean declararAtributo(String nombre, String tipo, int dimensiones, Visibilidad visibilidad) {
         if (atributos.containsKey(nombre)) return false;
         atributos.put(nombre, new SimboloAtributo(nombre, tipo, dimensiones, visibilidad, nombreClase));
@@ -89,12 +85,11 @@ public class TablaSimbolosZ extends TablaSimboloBase {
         return true;
     }
 
-    /** Atributo declarado directamente en la clase actual (no mira los ancestros). */
     public Optional<SimboloAtributo> buscarAtributo(String nombre) {
         return Optional.ofNullable(atributos.get(nombre));
     }
 
-    // CONSTRUCTORES (con sobrecarga)
+    // CONSTRUCTORES
     public boolean declararConstructor(String nombre, List<Parametro> parametros, Visibilidad visibilidad) {
         List<Firma> firmas = constructores.computeIfAbsent(nombre, k -> new ArrayList<>());
         Firma nueva = new Firma(nombre, parametros, null, visibilidad, false, nombreClase);
@@ -109,7 +104,7 @@ public class TablaSimbolosZ extends TablaSimboloBase {
         return constructores.getOrDefault(nombre, List.of());
     }
 
-    // METODOS (con sobrecarga)
+    // METODOS
     public boolean declararMetodo(String nombre, List<Parametro> parametros, String tipoRetorno,
                                   Visibilidad visibilidad, boolean esOverride) {
         List<Firma> firmas = metodos.computeIfAbsent(nombre, k -> new ArrayList<>());
