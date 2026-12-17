@@ -1,15 +1,16 @@
 package com.example.stack_over_pig2.Y.service;
 
-import com.example.stack_over_pig2.comun.NodoAST;
-import com.example.y.analizador.gramatica.YLexer;
-import com.example.y.analizador.gramatica.YParser;
 import com.example.stack_over_pig2.Y.ast.Builder.ASTBuilder;
 import com.example.stack_over_pig2.Y.ast.nodos.NodoProgramaY;
 import com.example.stack_over_pig2.Y.preprocesador.PreprocesadorIndentacion;
-import com.example.stack_over_pig2.Y.semantica.ValidadorSemantico;
 import com.example.stack_over_pig2.Y.semantica.error.ErrorPosicional;
 import com.example.stack_over_pig2.Y.semantica.error.ErrorSemantico;
 import com.example.stack_over_pig2.Y.semantica.tabla_simbolos.TablaSimbolosY;
+import com.example.stack_over_pig2.Y.semantica.tabla_tipos.TablaTiposY;
+import com.example.stack_over_pig2.Y.semantica.validadores.ValidadorSemantico;
+import com.example.stack_over_pig2.comun.NodoAST;
+import com.example.y.analizador.gramatica.YLexer;
+import com.example.y.analizador.gramatica.YParser;
 import org.antlr.v4.runtime.*;
 
 import java.util.ArrayList;
@@ -28,9 +29,10 @@ public class ServicioCompilacionY {
 
         if (codigoFuente == null || codigoFuente.trim().isEmpty()) {
             return new ResultadoCompilacionY(
-                    false, null, null, null,
+                    false, null, null, null, null,
                     List.of(), List.of(), List.of(),
-                    List.of("El código está vacío"));
+                    List.of("El código está vacío")
+            );
         }
 
         try {
@@ -38,18 +40,20 @@ public class ServicioCompilacionY {
         } catch (StackOverflowError soe) {
             if (DEBUG) System.err.println("StackOverflowError durante el análisis");
             return new ResultadoCompilacionY(
-                    false, null, null, null,
+                    false, null, null, null, null,
                     List.of(), List.of(), List.of(),
-                    List.of("El código produjo una estructura demasiado profunda o inválida."));
+                    List.of("El código produjo una estructura demasiado profunda o inválida.")
+            );
         } catch (Exception e) {
             if (DEBUG) {
                 System.err.println("Error interno inesperado: " + e.getMessage());
                 e.printStackTrace();
             }
             return new ResultadoCompilacionY(
-                    false, null, null, null,
+                    false, null, null, null, null,
                     List.of(), List.of(), List.of(),
-                    List.of("Error interno inesperado: " + e.getMessage()));
+                    List.of("Error interno inesperado: " + e.getMessage())
+            );
         }
     }
 
@@ -71,8 +75,9 @@ public class ServicioCompilacionY {
             erroresLexicos.add(new ErrorPosicional(-1, -1, e.getMessage()));
             if (DEBUG) System.err.println("Error en preprocesador: " + e.getMessage());
             return new ResultadoCompilacionY(
-                    false, null, null, null,
-                    erroresLexicos, List.of(), List.of(), List.of());
+                    false, null, null, null, null,
+                    erroresLexicos, List.of(), List.of(), List.of()
+            );
         }
 
         // 2. LEXER
@@ -96,8 +101,9 @@ public class ServicioCompilacionY {
         if (!erroresLexicos.isEmpty()) {
             if (DEBUG) System.out.println("   Errores léxicos encontrados: " + erroresLexicos.size());
             return new ResultadoCompilacionY(
-                    false, null, codigoPreprocesado, null,
-                    erroresLexicos, List.of(), List.of(), List.of());
+                    false, null, codigoPreprocesado, null, null,
+                    erroresLexicos, List.of(), List.of(), List.of()
+            );
         }
 
         // 3. PARSER
@@ -130,8 +136,9 @@ public class ServicioCompilacionY {
         if (!erroresSintacticos.isEmpty()) {
             if (DEBUG) System.out.println("   Errores sintácticos encontrados: " + erroresSintacticos.size());
             return new ResultadoCompilacionY(
-                    false, null, codigoPreprocesado, null,
-                    List.of(), erroresSintacticos, List.of(), List.of());
+                    false, null, codigoPreprocesado, null, null,
+                    List.of(), erroresSintacticos, List.of(), List.of()
+            );
         }
 
         // 4. AST
@@ -148,16 +155,18 @@ public class ServicioCompilacionY {
                 e.printStackTrace();
             }
             return new ResultadoCompilacionY(
-                    false, null, codigoPreprocesado, null,
+                    false, null, codigoPreprocesado, null, null,
                     List.of(), List.of(), List.of(),
-                    List.of("Error al construir el AST: " + e.getMessage()));
+                    List.of("Error al construir el AST: " + e.getMessage())
+            );
         }
 
         if (programa == null) {
             return new ResultadoCompilacionY(
-                    false, null, codigoPreprocesado, null,
+                    false, null, codigoPreprocesado, null, null,
                     List.of(), List.of(), List.of(),
-                    List.of("El AST resultante es nulo"));
+                    List.of("El AST resultante es nulo")
+            );
         }
 
         // 5. VALIDACION SEMANTICA
@@ -176,13 +185,15 @@ public class ServicioCompilacionY {
                 e.printStackTrace();
             }
             return new ResultadoCompilacionY(
-                    false, programa, codigoPreprocesado, null,
+                    false, programa, codigoPreprocesado, null, null,
                     List.of(), List.of(), List.of(),
-                    List.of("Error en validación semántica: " + e.getMessage()));
+                    List.of("Error en validación semántica: " + e.getMessage())
+            );
         }
 
         // 6. RESULTADO
         TablaSimbolosY tabla = validador.getTabla();
+        TablaTiposY tablaTipos = validador.getTablaTipos();
         boolean exitoso = erroresSemanticos.isEmpty();
 
         if (DEBUG) {
@@ -197,9 +208,11 @@ public class ServicioCompilacionY {
                 programa,
                 codigoPreprocesado,
                 tabla,
+                tablaTipos,
                 List.of(),
                 List.of(),
                 erroresSemanticos,
-                List.of());
+                List.of()
+        );
     }
 }

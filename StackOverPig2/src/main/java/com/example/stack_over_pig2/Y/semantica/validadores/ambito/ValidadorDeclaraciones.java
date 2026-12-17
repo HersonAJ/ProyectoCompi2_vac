@@ -1,4 +1,4 @@
-package com.example.stack_over_pig2.Y.semantica;
+package com.example.stack_over_pig2.Y.semantica.validadores.ambito;
 
 import com.example.stack_over_pig2.Y.ast.nodos.*;
 import com.example.stack_over_pig2.Y.ast.nodos.sentencias.DeclaracionArreglo;
