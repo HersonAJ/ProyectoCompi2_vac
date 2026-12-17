@@ -1,4 +1,4 @@
-package com.example.stack_over_pig2.zetariano.semantica;
+package com.example.stack_over_pig2.zetariano.semantica.validadores.ambito;
 
 import com.example.stack_over_pig2.Y.semantica.error.ErrorSemantico;
 import com.example.stack_over_pig2.comun.NodoExprComun;

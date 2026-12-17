@@ -21,6 +21,9 @@ public class TablaSimbolosZ extends TablaSimboloBase {
 
     private final JerarquiaClases jerarquia = new JerarquiaClases(this::superclaseDe);
 
+    private String paquete = "";
+
+
     public TablaSimbolosZ() {
         super();
     }
@@ -225,4 +228,21 @@ public class TablaSimbolosZ extends TablaSimboloBase {
         }
         return Optional.empty();
     }
+
+    /** Paquete de la clase actual o de una externa; "" si no se conoce. */
+    public String paqueteDe(String clase) {
+        if (clase == null) return "";
+        if (clase.equals(nombreClase)) return paquete;
+        return buscarClaseExterna(clase).map(DefinicionClaseExterna::paquete).orElse("");
+    }
+
+    public boolean declararVariableSinRegistro(String nombre, String tipo) {
+        if (!agregar(nombre, new SimboloBase(nombre, tipo, 0, null))) return false;
+        variablesPorScope.computeIfAbsent(scopeActual(), k -> new LinkedHashMap<>())
+                .put(nombre, new SimboloVariableZ(nombre, tipo, 0, null));
+        return true;
+    }
+
+    public void setPaquete(String paquete) { this.paquete = paquete == null ? "" : paquete; }
+    public String getPaquete() { return paquete; }
 }

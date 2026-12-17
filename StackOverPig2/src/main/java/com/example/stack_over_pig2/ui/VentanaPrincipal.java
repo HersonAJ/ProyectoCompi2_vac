@@ -5,6 +5,9 @@ import com.example.stack_over_pig2.Y.semantica.error.ErrorSemantico;
 import com.example.stack_over_pig2.Y.service.ResultadoCompilacionY;
 import com.example.stack_over_pig2.Y.service.ServicioCompilacionY;
 import com.example.stack_over_pig2.ui.modelo.Lenguaje;
+import com.example.stack_over_pig2.zetariano.semantica.UbicacionArchivoZ;
+import com.example.stack_over_pig2.zetariano.service.ResultadoCompilacionZ;
+import com.example.stack_over_pig2.zetariano.service.ServicioCompilacionZ;
 import javafx.geometry.Orientation;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
@@ -19,7 +22,9 @@ import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class VentanaPrincipal {
@@ -33,8 +38,7 @@ public class VentanaPrincipal {
 
     // Servicios: solo Y activo por ahora
     private final ServicioCompilacionY servicioY = new ServicioCompilacionY();
-    // TODO: cuando existan los servicios de Z y Pig, descomenta:
-    // private final ServicioCompilacionZ servicioZ = new ServicioCompilacionZ();
+    private final ServicioCompilacionZ servicioZ = new ServicioCompilacionZ();
     // private final ServicioCompilacionPig servicioPig = new ServicioCompilacionPig();
 
     public VentanaPrincipal(Stage stage) {
@@ -295,8 +299,39 @@ public class VentanaPrincipal {
     }
 
     private void analizarZ(EditorCodigo editor) {
-        // TODO: implementar cuando exista ServicioCompilacionZ y ResultadoCompilacionZ
-        panelSalida.imprimirConsola("Análisis de .z aún no implementado.");
+        panelSalida.imprimirConsola("Analizando " + editor.getArchivoActual().getName() + " como Zetariano");
+        Path archivo = editor.getArchivoActual().toPath();
+        UbicacionArchivoZ ubicacion = new UbicacionArchivoZ(archivo, carpetaRaizProyecto(archivo));
+
+        ResultadoCompilacionZ resultado = servicioZ.analizar(editor.getTexto(), Map.of(), ubicacion);
+
+        resultado.getErroresLexicos().forEach(e ->
+                panelSalida.agregarError("Léxico", e.getLinea(), e.getColumna(), e.getMensaje()));
+        resultado.getErroresSintacticos().forEach(e ->
+                panelSalida.agregarError("Sintáctico", e.getLinea(), e.getColumna(), e.getMensaje()));
+        resultado.getErroresSemanticos().forEach(e ->
+                panelSalida.agregarError("Semántico", e.linea(), e.columna(), e.categoria() + ": " + e.mensaje()));
+        resultado.getMensajesInternos().forEach(m ->
+                panelSalida.agregarError("Interno", -1, -1, m));
+
+        if (resultado.getTablaTipos() != null) {
+            panelSalida.mostrarTablaTipos(resultado.getTablaTipos().getRegistroCompleto());
+        }
+        if (resultado.getTablaSimbolos() != null) {
+            panelSalida.mostrarTablaSimbolos(resultado.getTablaSimbolos().getRegistroCompleto());
+        }
+
+        if (resultado.isExitoso()) {
+            panelSalida.imprimirConsola("Análisis exitoso. Sin errores.");
+        } else {
+            panelSalida.imprimirConsola("Análisis finalizado con " + panelSalida.totalErrores() + " error(es).");
+            panelSalida.enfocarErrores();
+        }
+    }
+
+    /** PROVISIONAL: usa la carpeta del archivo. Cámbiala por la raíz real del proyecto abierto. */
+    private Path carpetaRaizProyecto(Path archivo) {
+        return archivo.toAbsolutePath().getParent();
     }
 
     private void analizarPig(EditorCodigo editor) {
