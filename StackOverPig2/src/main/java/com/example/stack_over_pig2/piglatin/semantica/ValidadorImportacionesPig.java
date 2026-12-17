@@ -8,6 +8,7 @@ import com.example.stack_over_pig2.piglatin.ast.nodos.NodoImportacionP;
 import com.example.stack_over_pig2.piglatin.semantica.tabla_simbolos.*;
 import com.example.stack_over_pig2.piglatin.semantica.tabla_tipos.TablaTiposPig;
 import com.example.stack_over_pig2.zetariano.ast.nodos.*;
+import com.example.stack_over_pig2.zetariano.semantica.UbicacionArchivoZ;
 import com.example.stack_over_pig2.zetariano.semantica.tabla_simbolos.DefinicionClaseExterna;
 import com.example.stack_over_pig2.zetariano.service.CargadorClasesZ;
 import com.example.stack_over_pig2.zetariano.service.ResultadoCompilacionZ;
@@ -38,32 +39,18 @@ public class ValidadorImportacionesPig {
 
     /** Devuelve true si todas las importaciones se cargaron. */
     public boolean procesarImportaciones(List<NodoImportacionP> importaciones) {
-        // PASADA 1: firmas de todos los .z (permite referencias cruzadas entre .z)
-// PASADA 1: firmas de los .z (solo las que se puedan cargar con el cargador)
-        Map<String, DefinicionClaseExterna> firmasZ = new LinkedHashMap<>();
-        CargadorClasesZ cargador = new CargadorClasesZ(carpetaRaiz);
-
-        for (NodoImportacionP imp : importaciones) {
-            if (!imp.ruta().endsWith(".z")) continue;
-            Path archivoZ = carpetaRaiz.resolve(convertirRuta(imp.ruta()));
-            if (Files.exists(archivoZ)) {
-                firmasZ.putAll(cargador.cargarAncestros(archivoZ, firmasZ));
-            }
-        }
-
-        // PASADA 2: cada importación con las firmas disponibles
         boolean todasOk = true;
         for (NodoImportacionP imp : importaciones) {
-            if (!procesarImportacion(imp, firmasZ)) todasOk = false;
+            if (!procesarImportacion(imp)) todasOk = false;
         }
-        if (todasOk) cargarAncestrosZ(firmasZ);
+        if (todasOk) cargarAncestrosZ();
         return todasOk;
     }
 
-    private boolean procesarImportacion(NodoImportacionP imp, Map<String, DefinicionClaseExterna> firmasZ) {
+    private boolean procesarImportacion(NodoImportacionP imp) {
         String ruta = imp.ruta();
         if (ruta.endsWith(".y")) return importarY(ruta, imp);
-        if (ruta.endsWith(".z")) return importarZ(ruta, imp, firmasZ);
+        if (ruta.endsWith(".z")) return importarZ(ruta, imp);
         errores.add(new ErrorSemantico(imp.linea(), imp.columna(), "Importación inválida",
                 "La ruta '" + ruta + "' no termina en '.y' ni en '.z'"));
         return false;
@@ -134,12 +121,13 @@ public class ValidadorImportacionesPig {
     }
 
     // IMPORTAR .z
-    private boolean importarZ(String ruta, NodoImportacionP imp, Map<String, DefinicionClaseExterna> firmasZ) {
+    private boolean importarZ(String ruta, NodoImportacionP imp) {
         Path archivo = carpetaRaiz.resolve(convertirRuta(ruta));
         String contenido = leerContenidoDeImport(imp);
         if (contenido == null) return false;
 
-        ResultadoCompilacionZ resultado = new ServicioCompilacionZ().analizar(contenido, firmasZ);
+        ResultadoCompilacionZ resultado = new ServicioCompilacionZ()
+                .analizar(contenido, Map.of(), new UbicacionArchivoZ(archivo, carpetaRaiz));
         if (!resultado.isExitoso()) {
             errores.add(new ErrorSemantico(imp.linea(), imp.columna(), "Error en archivo importado",
                     "El archivo '" + ruta + "' tiene errores: "
@@ -198,7 +186,7 @@ public class ValidadorImportacionesPig {
     }
 
     /** Carga las superclases de cada clase .z importada (hacia arriba), aunque el .pig no las importe. */
-    private void cargarAncestrosZ(Map<String, DefinicionClaseExterna> firmasZ) {
+    private void cargarAncestrosZ() {
         ServicioCompilacionZ servicioZ = new ServicioCompilacionZ();
         for (int i = 0; i < clasesImportadas.size(); i++) {   // la lista crece mientras se recorre
             NodoClaseZ hija = clasesImportadas.get(i);
@@ -211,7 +199,8 @@ public class ValidadorImportacionesPig {
             if (!Files.isRegularFile(archivoPadre)) continue;
 
             try {
-                ResultadoCompilacionZ r = servicioZ.analizar(Files.readString(archivoPadre), firmasZ);
+                ResultadoCompilacionZ r = servicioZ.analizar(Files.readString(archivoPadre), Map.of(),
+                        new UbicacionArchivoZ(archivoPadre, carpetaRaiz));
                 if (!r.isExitoso() || r.getPrograma() == null) continue;
                 NodoClaseZ clasePadre = r.getPrograma().clase();
                 if (!clasePadre.nombre().equals(padre)) continue;

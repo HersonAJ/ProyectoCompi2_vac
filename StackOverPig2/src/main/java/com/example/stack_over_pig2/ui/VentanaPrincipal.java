@@ -4,6 +4,8 @@ import com.example.stack_over_pig2.Y.semantica.error.ErrorPosicional;
 import com.example.stack_over_pig2.Y.semantica.error.ErrorSemantico;
 import com.example.stack_over_pig2.Y.service.ResultadoCompilacionY;
 import com.example.stack_over_pig2.Y.service.ServicioCompilacionY;
+import com.example.stack_over_pig2.piglatin.service.ResultadoCompilacionPig;
+import com.example.stack_over_pig2.piglatin.service.ServicioCompilacionPig;
 import com.example.stack_over_pig2.ui.modelo.Lenguaje;
 import com.example.stack_over_pig2.zetariano.semantica.UbicacionArchivoZ;
 import com.example.stack_over_pig2.zetariano.service.ResultadoCompilacionZ;
@@ -39,7 +41,7 @@ public class VentanaPrincipal {
     // Servicios: solo Y activo por ahora
     private final ServicioCompilacionY servicioY = new ServicioCompilacionY();
     private final ServicioCompilacionZ servicioZ = new ServicioCompilacionZ();
-    // private final ServicioCompilacionPig servicioPig = new ServicioCompilacionPig();
+    private final ServicioCompilacionPig servicioPig = new ServicioCompilacionPig();
 
     public VentanaPrincipal(Stage stage) {
         this.stage = stage;
@@ -335,8 +337,33 @@ public class VentanaPrincipal {
     }
 
     private void analizarPig(EditorCodigo editor) {
-        // TODO: implementar cuando exista ServicioCompilacionPig y ResultadoCompilacionPig
-        panelSalida.imprimirConsola("Análisis de .pig aún no implementado.");
+        panelSalida.imprimirConsola("Analizando " + editor.getArchivoActual().getName() + " como Pig Latin");
+
+        Path carpetaRaiz = carpetaRaizProyecto(editor.getArchivoActual().toPath());
+        ResultadoCompilacionPig resultado = servicioPig.analizar(editor.getTexto(), carpetaRaiz);
+
+        resultado.getErroresLexicos().forEach(e ->
+                panelSalida.agregarError("Léxico", e.getLinea(), e.getColumna(), e.getMensaje()));
+        resultado.getErroresSintacticos().forEach(e ->
+                panelSalida.agregarError("Sintáctico", e.getLinea(), e.getColumna(), e.getMensaje()));
+        resultado.getErroresSemanticos().forEach(e ->
+                panelSalida.agregarError("Semántico", e.linea(), e.columna(), e.categoria() + ": " + e.mensaje()));
+        resultado.getMensajesInternos().forEach(m ->
+                panelSalida.agregarError("Interno", -1, -1, m));
+
+        if (resultado.getTablaSimbolos() != null) {
+            panelSalida.mostrarTablaSimbolos(resultado.getTablaSimbolos().getRegistroCompleto());
+        }
+        if (resultado.getTablaTipos() != null) {
+            panelSalida.mostrarTablaTipos(resultado.getTablaTipos().getRegistroCompleto());
+        }
+
+        if (resultado.isExitoso()) {
+            panelSalida.imprimirConsola("Análisis exitoso. Sin errores.");
+        } else {
+            panelSalida.imprimirConsola("Análisis finalizado con " + panelSalida.totalErrores() + " error(es).");
+            panelSalida.enfocarErrores();
+        }
     }
 
     // ---------- Compilar a RISC-V ----------

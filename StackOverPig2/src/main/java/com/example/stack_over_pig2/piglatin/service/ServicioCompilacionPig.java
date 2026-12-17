@@ -1,0 +1,167 @@
+package com.example.stack_over_pig2.piglatin.service;
+
+import com.example.piglatin.analizador.gramatica.PigLexer;
+import com.example.piglatin.analizador.gramatica.PigParser;
+import com.example.stack_over_pig2.Y.semantica.error.ErrorPosicional;
+import com.example.stack_over_pig2.Y.semantica.error.ErrorSemantico;
+import com.example.stack_over_pig2.comun.NodoAST;
+import com.example.stack_over_pig2.piglatin.ast.Builder.ASTBuilderPig;
+import com.example.stack_over_pig2.piglatin.ast.nodos.NodoProgramaP;
+import com.example.stack_over_pig2.piglatin.semantica.tabla_simbolos.TablaSimbolosPig;
+import com.example.stack_over_pig2.piglatin.semantica.tabla_tipos.TablaTiposPig;
+import com.example.stack_over_pig2.piglatin.semantica.validadores.ValidadorSemanticoPig;
+import org.antlr.v4.runtime.*;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ServicioCompilacionPig {
+
+    // ANALIZAR: léxico + sintáctico + AST + semántico
+    public ResultadoCompilacionPig analizar(String codigoFuente, Path carpetaRaiz) {
+        if (codigoFuente == null || codigoFuente.trim().isEmpty()) {
+            return new ResultadoCompilacionPig(
+                    false, null,
+                    null, null,
+                    List.of(), List.of(), List.of(),
+                    List.of("El código está vacío"),
+                    null, null
+            );
+        }
+        try {
+            return analizarInterno(codigoFuente, carpetaRaiz);
+        } catch (StackOverflowError soe) {
+            return new ResultadoCompilacionPig(
+                    false, null,
+                    null, null,
+                    List.of(), List.of(), List.of(),
+                    List.of("Estructura demasiado profunda o inválida."),
+                    null, null
+            );
+        } catch (Exception e) {
+            return new ResultadoCompilacionPig(
+                    false, null,
+                    null, null,
+                    List.of(), List.of(), List.of(),
+                    List.of("Error interno inesperado: " + e.getMessage()),
+                    null, null
+            );
+        }
+    }
+
+    // IMPLEMENTACIÓN INTERNA
+    private ResultadoCompilacionPig analizarInterno(String codigoFuente, Path carpetaRaiz) {
+
+        // 1. LEXER
+        List<ErrorPosicional> erroresLexicos = new ArrayList<>();
+        PigLexer lexer = new PigLexer(CharStreams.fromString(codigoFuente));
+        lexer.removeErrorListeners();
+        lexer.addErrorListener(new BaseErrorListener() {
+            @Override
+            public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol,
+                                    int line, int charPositionInLine, String msg,
+                                    RecognitionException e) {
+                erroresLexicos.add(new ErrorPosicional(line, charPositionInLine, msg));
+            }
+        });
+        CommonTokenStream tokens = new CommonTokenStream(lexer);
+        tokens.fill();
+        if (!erroresLexicos.isEmpty()) {
+            return new ResultadoCompilacionPig(
+                    false, null,
+                    null, null,
+                    erroresLexicos, List.of(), List.of(), List.of(),
+                    null, null
+            );
+        }
+
+        // 2. PARSER
+        PigParser parser = new PigParser(tokens);
+        List<ErrorPosicional> erroresSintacticos = new ArrayList<>();
+        parser.removeErrorListeners();
+        parser.addErrorListener(new BaseErrorListener() {
+            @Override
+            public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol,
+                                    int line, int charPositionInLine, String msg,
+                                    RecognitionException e) {
+                erroresSintacticos.add(new ErrorPosicional(line, charPositionInLine, msg));
+            }
+        });
+        parser.setErrorHandler(new DefaultErrorStrategy());
+        ParserRuleContext tree = null;
+        try {
+            tree = parser.programa();
+        } catch (RecognitionException re) {
+            erroresSintacticos.add(new ErrorPosicional(-1, -1,
+                    "Error sintáctico no recuperable: " + re.getMessage()));
+        }
+        if (!erroresSintacticos.isEmpty()) {
+            return new ResultadoCompilacionPig(
+                    false, null,
+                    null, null,
+                    List.of(), erroresSintacticos, List.of(), List.of(),
+                    null, null
+            );
+        }
+
+        // 3. AST
+        NodoProgramaP programa;
+        try {
+            ASTBuilderPig builder = new ASTBuilderPig();
+            NodoAST nodo = builder.visit(tree);
+            programa = (nodo instanceof NodoProgramaP np) ? np : null;
+        } catch (Exception e) {
+            return new ResultadoCompilacionPig(
+                    false, null,
+                    null, null,
+                    List.of(), List.of(), List.of(),
+                    List.of("Error al construir el AST: " + e.getMessage()),
+                    null, null
+            );
+        }
+        if (programa == null) {
+            return new ResultadoCompilacionPig(
+                    false, null,
+                    null, null,
+                    List.of(), List.of(), List.of(),
+                    List.of("El AST resultante es nulo"),
+                    null, null
+            );
+        }
+
+        // 4. VALIDACIÓN SEMÁNTICA
+        List<ErrorSemantico> erroresSemanticos = new ArrayList<>();
+        TablaSimbolosPig tablaSimbolos = null;
+        TablaTiposPig tablaTipos = null;
+        try {
+            ValidadorSemanticoPig validador = new ValidadorSemanticoPig(carpetaRaiz);
+            erroresSemanticos = validador.analizar(programa);
+            tablaSimbolos = validador.getTabla();
+            tablaTipos = validador.getTablaTipos();
+        } catch (Exception e) {
+            return new ResultadoCompilacionPig(
+                    false, programa,
+                    null, null,
+                    List.of(), List.of(), List.of(),
+                    List.of("Error en validación semántica: " + e.getMessage()),
+                    null, null
+            );
+        }
+
+        boolean exitoso = erroresSemanticos.isEmpty();
+
+        return new ResultadoCompilacionPig(
+                exitoso,
+                programa,
+                tablaSimbolos,
+                tablaTipos,
+                List.of(),
+                List.of(),
+                erroresSemanticos,
+                List.of(),
+                null,
+                null
+        );
+    }
+}

@@ -1,7 +1,6 @@
 package com.example.stack_over_pig2.piglatin.semantica.tabla_simbolos;
 
 import com.example.stack_over_pig2.comun.semantica.Categoria;
-import com.example.stack_over_pig2.comun.semantica.EntradaSimbolo;
 import com.example.stack_over_pig2.comun.semantica.SimboloBase;
 import com.example.stack_over_pig2.comun.semantica.TablaSimboloBase;
 import com.example.stack_over_pig2.zetariano.semantica.tabla_simbolos.JerarquiaClases;
@@ -10,11 +9,13 @@ import java.util.*;
 
 public class TablaSimbolosPig extends TablaSimboloBase {
 
-
     private final Map<String, DefinicionEstructura> estructuras = new LinkedHashMap<>();
     private final Map<String, DefinicionFuncion> funciones = new LinkedHashMap<>();
     private final Map<String, DefinicionClase> clases = new LinkedHashMap<>();
     private final JerarquiaClases jerarquia = new JerarquiaClases(this::superclaseDe);
+
+    // Detalle de variables POR SCOPE (IdentityHashMap: no depende de equals/hashCode de Scope)
+    private final Map<Scope, Map<String, SimboloVariablePig>> variablesPorScope = new IdentityHashMap<>();
 
     private int siguienteOffset = 16;
     private final Map<String, Integer> offsetsTemporales = new LinkedHashMap<>();
@@ -23,27 +24,47 @@ public class TablaSimbolosPig extends TablaSimboloBase {
         super();
     }
 
-    // Variables con detalle Pig
-    private final Map<String, SimboloVariablePig> detalleVariables = new LinkedHashMap<>();
+    // VARIABLES
+    public boolean declararVariable(String nombre, String tipo, int dimensiones,
+                                    Integer tamano, boolean esEstructura,
+                                    boolean esObjeto, String tipoOriginal) {
+        return declararVariable(nombre, tipo, dimensiones, tamano, esEstructura, esObjeto, tipoOriginal, 0);
+    }
 
     public boolean declararVariable(String nombre, String tipo, int dimensiones,
                                     Integer tamano, boolean esEstructura,
                                     boolean esObjeto, String tipoOriginal, int offset) {
         if (!agregar(nombre, new SimboloBase(nombre, tipo, dimensiones, tamano))) return false;
-        detalleVariables.put(nombre, new SimboloVariablePig(nombre, tipo, dimensiones,
-                tamano, esEstructura, esObjeto, tipoOriginal, offset));
+        variablesPorScope.computeIfAbsent(scopeActual(), k -> new LinkedHashMap<>())
+                .put(nombre, new SimboloVariablePig(nombre, tipo, dimensiones,
+                        tamano, esEstructura, esObjeto, tipoOriginal, offset));
+
         Categoria cat = esObjeto ? Categoria.OBJETO_VAR
                 : esEstructura ? Categoria.ESTRUCTURA_VAR
                 : dimensiones > 0 ? Categoria.ARREGLO : Categoria.VARIABLE;
-        registrar(nombre, cat, tipo, 0, ambitoActual());
+
+        List<String> partes = new ArrayList<>();
+        if (dimensiones > 0) partes.add(dimensiones + " dim." + (tamano != null ? ", tamaño " + tamano : ""));
+        if (tipoOriginal != null && !tipoOriginal.equals(tipo)) partes.add("declarado como " + tipoOriginal);
+        registrar(nombre, cat, tipo, 0, ambitoActual(), partes.isEmpty() ? null : String.join("; ", partes));
         return true;
     }
 
+    /** Busca desde el scope actual hacia arriba. */
     public Optional<SimboloVariablePig> buscarVariablePig(String nombre) {
-        return Optional.ofNullable(detalleVariables.get(nombre));
+        for (Scope s : pila) {
+            Map<String, SimboloVariablePig> m = variablesPorScope.get(s);
+            if (m != null && m.containsKey(nombre)) return Optional.of(m.get(nombre));
+        }
+        return Optional.empty();
     }
 
-    //estructuras importadas de .y
+    /** Nombre que usan los validadores. */
+    public Optional<SimboloVariablePig> buscarVariable(String nombre) {
+        return buscarVariablePig(nombre);
+    }
+
+    // ESTRUCTURAS importadas de .y
     public boolean declararEstructura(String nombre, Map<String, String> atributos,
                                       Map<String, Integer> dimensiones) {
         if (nombreEnUso(nombre)) return false;
@@ -53,11 +74,15 @@ public class TablaSimbolosPig extends TablaSimboloBase {
         return true;
     }
 
+    public boolean declararEstructura(String nombre, Map<String, String> atributos) {
+        return declararEstructura(nombre, atributos, Map.of());
+    }
+
     public Optional<DefinicionEstructura> buscarEstructura(String nombre) {
         return Optional.ofNullable(estructuras.get(nombre));
     }
 
-    //Funciones importadas de .y
+    // FUNCIONES importadas de .y
     public boolean declararFuncion(String nombre, List<Parametro> parametros, String tipoRetorno) {
         if (funciones.containsKey(nombre)) return false;
         funciones.put(nombre, new DefinicionFuncion(nombre, parametros, tipoRetorno));
@@ -70,7 +95,7 @@ public class TablaSimbolosPig extends TablaSimboloBase {
         return Optional.ofNullable(funciones.get(nombre));
     }
 
-    //Clases importadas de .z
+    // CLASES importadas de .z
     public boolean declararClase(DefinicionClase clase) {
         if (nombreEnUso(clase.nombre())) return false;
         clases.put(clase.nombre(), clase);
@@ -98,7 +123,7 @@ public class TablaSimbolosPig extends TablaSimboloBase {
         return jerarquia.cadena(clase);
     }
 
-    //Consultas
+    // CONSULTAS
     public boolean esSimboloImportado(String nombre) {
         return estructuras.containsKey(nombre) || funciones.containsKey(nombre) || clases.containsKey(nombre);
     }
@@ -119,6 +144,8 @@ public class TablaSimbolosPig extends TablaSimboloBase {
         return estructuras.containsKey(nombre) || clases.containsKey(nombre);
     }
 
+    // OFFSETS DE MEMORIA
+    /** Offset (fp-relativo) de una variable escalar. */
     public int asignarOffsetVariable(String nombre) {
         int offset = -siguienteOffset;
         siguienteOffset += 8; // RV64: 8 bytes por slot
@@ -126,9 +153,19 @@ public class TablaSimbolosPig extends TablaSimboloBase {
         return offset;
     }
 
+    /** Offset de un arreglo de 'tamano' elementos. */
     public int asignarOffsetVariableConTamano(String nombre, int tamano) {
         int offset = -(siguienteOffset + 8 * (tamano - 1));
         siguienteOffset += 8 * tamano;
+        actualizarOffsetVariable(nombre, offset);
+        return offset;
+    }
+
+    /** Offset de un struct de 'numCampos' campos (8 bytes cada uno). */
+    public int asignarOffsetStruct(String nombre, int numCampos) {
+        int n = Math.max(numCampos, 1);
+        int offset = -(siguienteOffset + 8 * (n - 1));   // campo 0 en la dirección más baja
+        siguienteOffset += 8 * n;
         actualizarOffsetVariable(nombre, offset);
         return offset;
     }
@@ -152,11 +189,16 @@ public class TablaSimbolosPig extends TablaSimboloBase {
         return offset != null ? offset : 0;
     }
 
+    /** Actualiza el offset de la variable visible con ese nombre (sube por los scopes). */
     public void actualizarOffsetVariable(String nombre, int offset) {
-        SimboloVariablePig v = detalleVariables.get(nombre);
-        if (v != null) {
-            detalleVariables.put(nombre, new SimboloVariablePig(v.nombre(), v.tipo(), v.dimensiones(),
-                    v.tamanoConocido(), v.esEstructura(), v.esObjeto(), v.tipoOriginal(), offset));
+        for (Scope s : pila) {
+            Map<String, SimboloVariablePig> m = variablesPorScope.get(s);
+            if (m != null && m.containsKey(nombre)) {
+                SimboloVariablePig v = m.get(nombre);
+                m.put(nombre, new SimboloVariablePig(v.nombre(), v.tipo(), v.dimensiones(),
+                        v.tamanoConocido(), v.esEstructura(), v.esObjeto(), v.tipoOriginal(), offset));
+                return;
+            }
         }
     }
 }
