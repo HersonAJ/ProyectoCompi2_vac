@@ -1,10 +1,12 @@
 package com.example.stack_over_pig2.ui;
 
 import com.example.stack_over_pig2.comun.semantica.EntradaTipo;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.BorderPane;
 
 import java.util.List;
@@ -16,42 +18,39 @@ public class PanelTablaTipos extends BorderPane {
     public PanelTablaTipos() {
         tabla = new TableView<>();
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-        tabla.setPlaceholder(new javafx.scene.control.Label("Aún no hay tipos. Ejecuta 'Analizar'."));
+        tabla.setPlaceholder(new Label("Aún no hay tipos. Ejecuta 'Analizar'."));
 
-        TableColumn<EntradaTipo, Integer> colId = new TableColumn<>("ID");
-        colId.setCellValueFactory(new PropertyValueFactory<>("id"));
-        colId.setPrefWidth(60);
+        TableColumn<EntradaTipo, Number> colId = new TableColumn<>("ID");
+        colId.setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().id()));
+        colId.setPrefWidth(50);
 
         TableColumn<EntradaTipo, String> colNombre = new TableColumn<>("Nombre");
-        colNombre.setCellValueFactory(new PropertyValueFactory<>("nombre"));
+        colNombre.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().nombre()));
 
         TableColumn<EntradaTipo, String> colCategoria = new TableColumn<>("Categoría");
-        colCategoria.setCellValueFactory(c -> new javafx.beans.property.SimpleStringProperty(
-                c.getValue().categoria().name()));
+        colCategoria.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().categoria().name()));
 
-        TableColumn<EntradaTipo, Integer> colBase = new TableColumn<>("Tipo base");
-        colBase.setCellValueFactory(new PropertyValueFactory<>("idTipoBase"));
+        TableColumn<EntradaTipo, String> colTipoBase = new TableColumn<>("TipoBase");
+        colTipoBase.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().idTipoBase() == null ? "—" : String.valueOf(c.getValue().idTipoBase())));
 
         TableColumn<EntradaTipo, String> colPadre = new TableColumn<>("Padre");
-        colPadre.setCellValueFactory(new PropertyValueFactory<>("padre"));
+        colPadre.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().padre() == null ? "—" : c.getValue().padre()));
 
-        TableColumn<EntradaTipo, Integer> colDimensiones = new TableColumn<>("Dim.");
-        colDimensiones.setCellValueFactory(new PropertyValueFactory<>("dimensiones"));
-        colDimensiones.setPrefWidth(60);
+        TableColumn<EntradaTipo, String> colDim = new TableColumn<>("Dim");
+        colDim.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().dimensiones() == 0 ? "—" : String.valueOf(c.getValue().dimensiones())));
 
-        TableColumn<EntradaTipo, Integer> colBytes = new TableColumn<>("Bytes");
-        colBytes.setCellValueFactory(new PropertyValueFactory<>("bytes"));
-        colBytes.setPrefWidth(60);
-
-        TableColumn<EntradaTipo, Boolean> colReferencia = new TableColumn<>("Ref.");
-        colReferencia.setCellValueFactory(new PropertyValueFactory<>("esReferencia"));
-        colReferencia.setPrefWidth(60);
+        TableColumn<EntradaTipo, String> colBytes = new TableColumn<>("Bytes");
+        colBytes.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().tamanoBytes() + (c.getValue().esReferencia() ? " (ref)" : "")));
 
         TableColumn<EntradaTipo, String> colAmbito = new TableColumn<>("Ámbito");
-        colAmbito.setCellValueFactory(new PropertyValueFactory<>("ambito"));
+        colAmbito.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().ambito()));
 
-        tabla.getColumns().addAll(colId, colNombre, colCategoria, colBase, colPadre,
-                colDimensiones, colBytes, colReferencia, colAmbito);
+        tabla.getColumns().addAll(colId, colNombre, colCategoria, colTipoBase,
+                colPadre, colDim, colBytes, colAmbito);
 
         setCenter(tabla);
     }

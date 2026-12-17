@@ -276,6 +276,15 @@ public class VentanaPrincipal {
         panelSalida.imprimirConsola("Analizando " + editor.getArchivoActual().getName() + " como Y?");
         ResultadoCompilacionY resultado = servicioY.analizar(editor.getTexto());
         imprimirErroresY(resultado);
+
+        // Las tablas solo existen si el análisis llegó hasta la fase semántica
+        if (resultado.getTablaSimbolos() != null) {
+            panelSalida.mostrarTablaSimbolos(resultado.getTablaSimbolos().getRegistroCompleto());
+        }
+        if (resultado.getTablaTipos() != null) {
+            panelSalida.mostrarTablaTipos(resultado.getTablaTipos().getRegistroCompleto());
+        }
+
         if (resultado.isExitoso()) {
             panelSalida.imprimirConsola("Análisis exitoso. Sin errores.");
         } else {
