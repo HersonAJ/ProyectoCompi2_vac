@@ -17,13 +17,15 @@ public class MenuPrincipal {
     public Runnable onAbrirCarpeta;
     public Runnable onGuardar;
     public Runnable onGuardarComo;
+    public Runnable onDescargarArchivo;
+    public Runnable onDescargarCarpeta;
     public Runnable onSalir;
     public Runnable onAnalizar;
     public Runnable onCompilar;
 
     public MenuPrincipal(Stage stage) {
-        barra = new HBox(8);
-        barra.setStyle("-fx-background-color: #f5f5f5; -fx-padding: 4; -fx-alignment: center-left;");
+        barra = new HBox();
+        barra.setStyle("-fx-background-color: #ffffff; -fx-padding: 0;");
 
         Menu archivo = new Menu("Archivo");
         archivo.getItems().addAll(
@@ -33,6 +35,9 @@ public class MenuPrincipal {
                 new SeparatorMenuItem(),
                 item("Guardar",               () -> ejecutar(onGuardar)),
                 item("Guardar como...",       () -> ejecutar(onGuardarComo)),
+                new SeparatorMenuItem(),
+                item("Descargar archivo...",  () -> ejecutar(onDescargarArchivo)),
+                item("Descargar carpeta...",  () -> ejecutar(onDescargarCarpeta)),
                 new SeparatorMenuItem(),
                 item("Salir",                 () -> {
                     if (onSalir != null) onSalir.run();
@@ -45,11 +50,11 @@ public class MenuPrincipal {
 
         Button btnAnalizar = new Button("Analizar");
         btnAnalizar.setOnAction(e -> ejecutar(onAnalizar));
-        btnAnalizar.setStyle(estiloBoton("#1976D2"));
+        btnAnalizar.setStyle(estiloBoton("#1976D2", "#1565C0"));
 
         Button btnCompilar = new Button("Compilar");
         btnCompilar.setOnAction(e -> ejecutar(onCompilar));
-        btnCompilar.setStyle(estiloBoton("#388E3C"));
+        btnCompilar.setStyle(estiloBoton("#388E3C", "#2E7D32"));
 
         barra.getChildren().addAll(menuBar, btnAnalizar, btnCompilar);
     }
@@ -64,12 +69,16 @@ public class MenuPrincipal {
         return mi;
     }
 
-    private static String estiloBoton(String colorBase) {
+    private static String estiloBoton(String colorBase, String colorHover) {
         return "-fx-background-color: " + colorBase + ";" +
                 "-fx-text-fill: white;" +
                 "-fx-font-weight: bold;" +
-                "-fx-background-radius: 4;" +
+                "-fx-background-radius: 0;" +
+                "-fx-border-radius: 0;" +
                 "-fx-padding: 6 16 6 16;" +
-                "-fx-cursor: hand;";
+                "-fx-cursor: hand;" +
+                "-fx-border-color: transparent;" +
+                "-fx-focus-color: transparent;" +
+                "-fx-faint-focus-color: transparent;";
     }
 }

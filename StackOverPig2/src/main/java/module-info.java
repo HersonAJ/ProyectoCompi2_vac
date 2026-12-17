@@ -1,5 +1,6 @@
 module StackOverPig2 {
     requires javafx.controls;
+    requires org.fxmisc.richtext;
     requires org.antlr.antlr4.runtime;
 
     exports com.example.y.analizador.gramatica;
@@ -24,6 +25,7 @@ module StackOverPig2 {
 
 
     opens com.example.stack_over_pig2.zetariano.semantica.tabla_tipos to org.junit.platform.commons;
+    opens com.example.stack_over_pig2.ui;
 
     exports com.example.stack_over_pig2.ui;
 }
