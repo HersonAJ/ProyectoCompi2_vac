@@ -21,6 +21,11 @@ module StackOverPig2 {
     exports com.example.stack_over_pig2.piglatin.ast.nodos.sentencias;
     exports com.example.stack_over_pig2.piglatin.semantica.tabla_tipos;
 
+    exports com.example.stack_over_pig2.comun.expr;
+    exports com.example.stack_over_pig2.c3d;
+    exports com.example.stack_over_pig2.comun.c3d.programa;
+    exports com.example.stack_over_pig2.comun.c3d.cuartetas;
+
     exports com.example.stack_over_pig2.comun.semantica;
 
 

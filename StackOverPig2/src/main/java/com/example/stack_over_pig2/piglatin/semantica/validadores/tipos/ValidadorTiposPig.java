@@ -8,12 +8,18 @@ import com.example.stack_over_pig2.piglatin.ast.nodos.sentencias.DeclaracionArre
 import com.example.stack_over_pig2.piglatin.ast.nodos.sentencias.DeclaracionVariableP;
 import com.example.stack_over_pig2.piglatin.semantica.tabla_simbolos.TablaSimbolosPig;
 
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * Categoria: TIPOS (inferencia y compatibilidad en .pig).
  * indice de arreglo, operaciones binarias y unarias, ++/--, inicializacion de variables
  * y arreglos, asignacion, condicion booleana y 'novus X() : Y'.
+ *
+ * Ademas, guarda el tipo calculado de cada expresion para que el generador de cuartetas
+ * lo consulte sin recalcularlo (mapa por identidad del nodo).
  */
 public class ValidadorTiposPig {
 
@@ -30,16 +36,25 @@ public class ValidadorTiposPig {
     private final TablaSimbolosPig tabla;
     private final List<ErrorSemantico> errores;
 
+    /** Tipo calculado por nodo (identidad). Lo consulta el generador de cuartetas. */
+    private final Map<NodoExprComun, TipoResuelto> tiposGuardados = new IdentityHashMap<>();
+
     public ValidadorTiposPig(TablaSimbolosPig tabla, List<ErrorSemantico> errores) {
         this.tabla = tabla;
         this.errores = errores;
+    }
+
+    // ACCESO PARA EL GENERADOR
+    /** Tipo ya calculado durante la validacion, si existe. */
+    public Optional<TipoResuelto> tipoGuardado(NodoExprComun expr) {
+        return Optional.ofNullable(tiposGuardados.get(expr));
     }
 
     // INFERENCIA
     public TipoResuelto tipoDeExpresion(NodoExprComun expr) {
         if (expr == null) return null;
 
-        return switch (expr) {
+        TipoResuelto resultado = switch (expr) {
             case LiteralEntero e -> new TipoResuelto(NUMERUS, 0);
             case LiteralDecimal e -> new TipoResuelto(DECIMALIS, 0);
             case LiteralCadena e -> new TipoResuelto(TEXTUM, 0);
@@ -59,9 +74,13 @@ public class ValidadorTiposPig {
                 String tipo = inst.tipoDeclarado() != null ? inst.tipoDeclarado() : inst.tipoClase();
                 yield new TipoResuelto(tipo, 0);
             }
-            // AccesoAtributo, LlamadaMetodo, LiteralNuloP y ListaLiteralP: sin tipo inferido (igual que antes)
             default -> null;
         };
+
+        if (resultado != null) {
+            tiposGuardados.put(expr, resultado);
+        }
+        return resultado;
     }
 
     private TipoResuelto tipoDeUnaria(UnariaP un) {
