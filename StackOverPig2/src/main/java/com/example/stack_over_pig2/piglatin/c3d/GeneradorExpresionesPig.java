@@ -13,6 +13,8 @@ import com.example.stack_over_pig2.comun.c3d.tipos.PromocionTipos;
 import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
 import com.example.stack_over_pig2.comun.expr.*;
 import com.example.stack_over_pig2.piglatin.ast.nodos.expr.UnariaP;
+import com.example.stack_over_pig2.piglatin.c3d.lugares.Lugar;
+import com.example.stack_over_pig2.piglatin.c3d.lugares.LugarVariable;
 
 import java.util.Set;
 
@@ -23,10 +25,14 @@ public class GeneradorExpresionesPig {
 
     private final CuerpoFuncion cuerpo;
     private GeneradorCondicionesPig condiciones;   // se conecta después: && y || necesitan saltos
+    private ResolvedorLugares lugares;
 
     public GeneradorExpresionesPig(CuerpoFuncion cuerpo) { this.cuerpo = cuerpo; }
 
-    public void conectar(GeneradorCondicionesPig condiciones) { this.condiciones = condiciones; }
+    public void conectar(GeneradorCondicionesPig condiciones, ResolvedorLugares lugares) {
+        this.condiciones = condiciones;
+        this.lugares = lugares;
+    }
 
     public Operando generar(NodoExprComun expr) {
         return switch (expr) {
@@ -36,6 +42,8 @@ public class GeneradorExpresionesPig {
             case LiteralCaracter e -> new Literal(e.valor(), TiposCanonicos.CARACTER);
             case LiteralBool e -> new Literal(e.valor(), TiposCanonicos.BOOLEANO);
             case Identificador id -> variable(id);
+            case AccesoArray a -> lugares.resolver(a).cargar(cuerpo);
+            case AccesoAtributo a -> lugares.resolver(a).cargar(cuerpo);
             case UnariaP u -> unaria(u);
             case Binaria b -> binaria(b);
             case IncrementoDecremento i -> incremento(i.operando(), i.operador(), i.prefijo());
@@ -51,18 +59,20 @@ public class GeneradorExpresionesPig {
 
     /** '++x' devuelve x ya incrementada; 'x++' devuelve una copia del valor anterior. */
     public Operando incremento(NodoExprComun operando, String operador, boolean prefijo) {
-        if (!(operando instanceof Identificador id)) {
-            throw new UnsupportedOperationException("Pig C3D: ++/-- sobre arreglos o atributos va en el paso de arreglos");
-        }
-        Variable v = variable(id);
+        Lugar lugar = lugares.resolver(operando);
+        Operando actual = lugar.cargar(cuerpo);
+        boolean enSitio = lugar instanceof LugarVariable;          // una variable se incrementa sobre sí misma
+
         Operando anterior = null;
         if (!prefijo) {
-            Temporal copia = cuerpo.nuevoTemporal(v.tipo());
-            cuerpo.emitir(new AsignacionVariable(copia, v));
+            Temporal copia = cuerpo.nuevoTemporal(actual.tipo());
+            cuerpo.emitir(new AsignacionVariable(copia, actual));
             anterior = copia;
         }
-        cuerpo.emitir(new OperacionBinaria(v, v, "++".equals(operador) ? "+" : "-", unoDe(v.tipo())));
-        return prefijo ? v : anterior;
+        Operando resultado = enSitio ? actual : cuerpo.nuevoTemporal(actual.tipo());
+        cuerpo.emitir(new OperacionBinaria(resultado, actual, "++".equals(operador) ? "+" : "-", unoDe(actual.tipo())));
+        if (!enSitio) lugar.guardar(cuerpo, resultado);
+        return prefijo ? resultado : anterior;
     }
 
     private Operando unaria(UnariaP u) {

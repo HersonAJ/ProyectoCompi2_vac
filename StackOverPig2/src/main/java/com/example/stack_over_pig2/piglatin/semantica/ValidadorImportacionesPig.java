@@ -58,6 +58,7 @@ public class ValidadorImportacionesPig {
 
     // IMPORTAR .y
     private boolean importarY(String ruta, NodoImportacionP imp) {
+        Map<String, Integer> tamanos = new LinkedHashMap<>();
         String contenido = leerContenidoDeImport(imp);
         if (contenido == null) return false;
 
@@ -98,8 +99,9 @@ public class ValidadorImportacionesPig {
                 int dim = at.tamanoArreglo() > 0 ? 1 : 0;
                 dimensiones.put(at.nombre(), dim);
                 if (dim > 0) arreglosPendientes.add(new String[]{tipo});
+                tamanos.put(at.nombre(), Math.max(at.tamanoArreglo(), 0));
             }
-            if (tabla.declararEstructura(e.nombre(), atributos, dimensiones)) {
+            if (tabla.declararEstructura(e.nombre(), atributos, dimensiones, tamanos)) {
                 tipos.declararEstructuraImportada(e.nombre());
             }
         }

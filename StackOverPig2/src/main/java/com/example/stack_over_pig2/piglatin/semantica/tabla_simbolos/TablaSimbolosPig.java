@@ -66,16 +66,17 @@ public class TablaSimbolosPig extends TablaSimboloBase {
 
     // ESTRUCTURAS importadas de .y
     public boolean declararEstructura(String nombre, Map<String, String> atributos,
-                                      Map<String, Integer> dimensiones) {
+                                      Map<String, Integer> dimensiones, Map<String, Integer> tamanos) {
         if (nombreEnUso(nombre)) return false;
-        estructuras.put(nombre, new DefinicionEstructura(nombre, atributos, dimensiones));
+        estructuras.put(nombre, new DefinicionEstructura(nombre, atributos, dimensiones, tamanos));
         registrar(nombre, Categoria.ESTRUCTURA_DEF, "estructura", atributos.size(),
                 AMBITO_IMPORTADO, 1, null);
         return true;
     }
 
-    public boolean declararEstructura(String nombre, Map<String, String> atributos) {
-        return declararEstructura(nombre, atributos, Map.of());
+    public boolean declararEstructura(String nombre, Map<String, String> atributos,
+                                      Map<String, Integer> dimensiones) {
+        return declararEstructura(nombre, atributos, dimensiones, Map.of());
     }
 
     public Optional<DefinicionEstructura> buscarEstructura(String nombre) {
