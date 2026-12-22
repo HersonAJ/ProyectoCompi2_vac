@@ -1,6 +1,9 @@
 package com.example.stack_over_pig2.c3d;
 
+import com.example.stack_over_pig2.Y.ast.nodos.NodoProgramaY;
+import com.example.stack_over_pig2.Y.c3d.GeneradorProgramaY;
 import com.example.stack_over_pig2.comun.c3d.fabricas.FabricaEtiquetas;
+import com.example.stack_over_pig2.comun.c3d.programa.EstructuraC3D;
 import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
 import com.example.stack_over_pig2.comun.c3d.programa.ProgramaC3D;
 import com.example.stack_over_pig2.piglatin.ast.nodos.NodoProgramaP;
@@ -8,15 +11,27 @@ import com.example.stack_over_pig2.piglatin.c3d.ExtractorEstructurasPig;
 import com.example.stack_over_pig2.piglatin.c3d.GeneradorProgramaPig;
 import com.example.stack_over_pig2.piglatin.semantica.tabla_simbolos.TablaSimbolosPig;
 
+import java.util.ArrayList;
 import java.util.List;
 
-/** Punto de entrada del código intermedio. Lo llaman la UI y, después, los emisores de C y RISC-V. */
+/** Punto de entrada del código intermedio. Se llama solo si el análisis semántico no dio errores. */
 public class GeneradorCuartetas {
 
-    /** Se llama solo si el análisis semántico no dio errores. */
     public ProgramaC3D generar(NodoProgramaP programa, TablaSimbolosPig tabla) {
+        return generar(programa, tabla, List.of());
+    }
+
+    /** 'programasY' son los .y importados por el .pig. */
+    public ProgramaC3D generar(NodoProgramaP programa, TablaSimbolosPig tabla, List<NodoProgramaY.Programa> programasY) {
         FabricaEtiquetas etiquetas = new FabricaEtiquetas();
-        FuncionC3D main = new GeneradorProgramaPig().generarMain(programa, etiquetas, tabla);
-        return new ProgramaC3D(List.of(main), List.of(), ExtractorEstructurasPig.desde(tabla));
+        List<FuncionC3D> funciones = new ArrayList<>();
+        funciones.add(new GeneradorProgramaPig().generarMain(programa, etiquetas, tabla));
+
+        List<EstructuraC3D> estructuras = new ArrayList<>(ExtractorEstructurasPig.desde(tabla));
+        GeneradorProgramaY generadorY = new GeneradorProgramaY();
+        for (NodoProgramaY.Programa y : programasY) {
+            funciones.addAll(generadorY.generarFunciones(y, etiquetas, estructuras));
+        }
+        return new ProgramaC3D(funciones, List.of(), estructuras);
     }
 }

@@ -141,8 +141,9 @@ public class ServicioCompilacionPig {
         List<ErrorSemantico> erroresSemanticos = new ArrayList<>();
         TablaSimbolosPig tablaSimbolos = null;
         TablaTiposPig tablaTipos = null;
+        ValidadorSemanticoPig validador = null;
         try {
-            ValidadorSemanticoPig validador = new ValidadorSemanticoPig(carpetaRaiz);
+            validador = new ValidadorSemanticoPig(carpetaRaiz);
             erroresSemanticos = validador.analizar(programa);
             tablaSimbolos = validador.getTabla();
             tablaTipos = validador.getTablaTipos();
@@ -163,7 +164,7 @@ public class ServicioCompilacionPig {
         ProgramaC3D programaC3D = null;
         if (exitoso) {
             try {
-                programaC3D = new GeneradorCuartetas().generar(programa, tablaSimbolos);
+                programaC3D = new GeneradorCuartetas().generar(programa, validador.getTabla(), validador.getImportaciones().getProgramasY());
             } catch (Exception e) {
                 return new ResultadoCompilacionPig(
                         false, programa,

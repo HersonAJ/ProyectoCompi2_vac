@@ -27,6 +27,7 @@ public class ValidadorImportacionesPig {
     private final Path carpetaRaiz;
     private final Map<String, Path> archivoDeClaseZ = new LinkedHashMap<>();
     private final List<NodoClaseZ> clasesImportadas = new ArrayList<>();
+    private final List<NodoProgramaY.Programa> programasY = new ArrayList<>();
 
 
     public ValidadorImportacionesPig(TablaSimbolosPig tabla, TablaTiposPig tipos,
@@ -71,6 +72,7 @@ public class ValidadorImportacionesPig {
             return false;
         }
         if (resultado.getPrograma() == null) return true;
+        programasY.add(resultado.getPrograma());
 
         tabla.posicion(imp.linea(), imp.columna());   // las entradas importadas llevan la línea del import
 
@@ -121,6 +123,8 @@ public class ValidadorImportacionesPig {
         // PENDIENTE: aEstructurasC / aFuncionesC y programasYImportados
         return true;
     }
+
+    public List<NodoProgramaY.Programa> getProgramasY() { return programasY; }
 
     // IMPORTAR .z
     private boolean importarZ(String ruta, NodoImportacionP imp) {

@@ -6,29 +6,24 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.es.ImprimirConsola;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.es.LeerConsola;
 import com.example.stack_over_pig2.comun.c3d.generador.CuerpoFuncion;
 import com.example.stack_over_pig2.comun.c3d.generador.GeneradorBloque;
-import com.example.stack_over_pig2.comun.expr.Identificador;
+import com.example.stack_over_pig2.comun.c3d.generador.GeneradorControl;
+import com.example.stack_over_pig2.comun.c3d.generador.GeneradoresComunes;
+import com.example.stack_over_pig2.piglatin.ast.nodos.expr.InstanciaObjetoP;
+import com.example.stack_over_pig2.piglatin.ast.nodos.expr.LiteralNuloP;
 import com.example.stack_over_pig2.piglatin.ast.nodos.sentencias.*;
-import com.example.stack_over_pig2.piglatin.semantica.tabla_simbolos.TablaSimbolosPig;
 
 import java.util.List;
 
-/** Recorre las sentencias de Pig y reparte cada una a su generador. */
+/** Recorre las sentencias de Pig y reparte cada una a los generadores comunes. */
 public class GeneradorSentenciasPig implements GeneradorBloque {
 
-    private final GeneradorExpresionesPig expresiones;
-    private final GeneradorControlPig control;
-    private final GeneradorDeclaracionesPig declaraciones;
-    private final GeneradorAsignacionesPig asignaciones;
     private final CuerpoFuncion cuerpo;
+    private final GeneradoresComunes g;
 
-    public GeneradorSentenciasPig(CuerpoFuncion cuerpo, GeneradorExpresionesPig expresiones,
-                                  GeneradorCondicionesPig condiciones, ResolvedorLugares lugares,
-                                  TablaSimbolosPig tabla) {
+    public GeneradorSentenciasPig(CuerpoFuncion cuerpo, GeneradoresComunes g) {
         this.cuerpo = cuerpo;
-        this.expresiones = expresiones;
-        this.control = new GeneradorControlPig(cuerpo, condiciones, this);
-        this.declaraciones = new GeneradorDeclaracionesPig(cuerpo, expresiones, tabla);
-        this.asignaciones = new GeneradorAsignacionesPig(cuerpo, expresiones, lugares, tabla);
+        this.g = g;
+        g.conectar(this);
     }
 
     @Override
@@ -39,16 +34,23 @@ public class GeneradorSentenciasPig implements GeneradorBloque {
     @Override
     public void generarSentencia(NodoSentenciaComun s) {
         switch (s) {
-            case DeclaracionVariableP d -> declaraciones.variable(d);
-            case DeclaracionArregloP d -> declaraciones.arreglo(d);
-            case DeclaracionStructP d -> declaraciones.estructura(d);
-            case AsignacionP a -> asignaciones.asignar(a);
-            case IncrementoDecrementoP i -> expresiones.incremento(i.operando(), i.operador(), true);
-            case CondicionalP c -> control.condicional(c);
-            case CicloDumP c -> control.cicloDum(c);
-            case CicloFacereP c -> control.cicloFacere(c);
-            case CicloPerP c -> control.cicloPer(c);
-            case InterrupcionCicloP i -> control.interrupcion(i);
+            case DeclaracionVariableP d -> declaracionVariable(d);
+            case DeclaracionArregloP d -> g.declaraciones().arreglo(d.tipo(), d.nombre(), d.tamano(), d.inicializacion());
+            case DeclaracionStructP d -> g.declaraciones().estructura(d.tipo(), d.nombre(), d.inicializacion());
+            case AsignacionP a -> g.asignaciones().asignar(a.destino(), a.valor());
+            case IncrementoDecrementoP i -> g.expresiones().incremento(i.operando(), i.operador(), true);
+            case CondicionalP c -> g.control().condicional(c.condicion(), c.cuerpoSi(),
+                    c.ramasAliter().stream().map(r -> new GeneradorControl.Rama(r.condicion(), r.cuerpo())).toList(),
+                    c.cuerpoAliter());
+            case CicloDumP c -> g.control().mientras(c.condicion(), c.cuerpo());
+            case CicloFacereP c -> g.control().hacerMientras(c.cuerpo(), c.condicion());
+            case CicloPerP c -> g.control().para(
+                    () -> { if (c.inicializacion() != null) generarSentencia(c.inicializacion()); },
+                    c.condicion(),
+                    () -> { if (c.actualizacion() != null) generarSentencia(c.actualizacion()); },
+                    c.cuerpo());
+            case InterrupcionCicloP i -> interrupcion(i);
+            case LlamadaFuncionSentenciaP l -> g.expresiones().generar(l.llamada());
             case LecturaP l -> lectura(l);
             case EscrituraP e -> escritura(e);
             default -> throw new UnsupportedOperationException(
@@ -56,15 +58,28 @@ public class GeneradorSentenciasPig implements GeneradorBloque {
         }
     }
 
+    private void declaracionVariable(DeclaracionVariableP d) {
+        if (d.inicializacion() instanceof InstanciaObjetoP || d.inicializacion() instanceof LiteralNuloP) {
+            throw new UnsupportedOperationException("Pig C3D: los objetos van en el paso de clases");
+        }
+        g.declaraciones().variable(d.tipo(), d.nombre(), d.inicializacion());
+    }
+
+    /** 'perge' continúa el ciclo; 'interrumpe' lo rompe. */
+    private void interrupcion(InterrupcionCicloP i) {
+        if ("perge".equals(i.tipo())) g.control().continuar();
+        else g.control().romper();
+    }
+
     private void lectura(LecturaP l) {
         if (l.variable() == null) return;
-        cuerpo.emitir(new LeerConsola(expresiones.variable(new Identificador(l.linea(), l.columna(), l.variable()))));
+        cuerpo.emitir(new LeerConsola(g.expresiones().variable(l.variable())));
     }
 
     /** '>> a >> b;' escribe cada valor sin salto de línea (igual que el generador anterior). */
     private void escritura(EscrituraP e) {
         for (NodoExprComun valor : e.valores()) {
-            cuerpo.emitir(new ImprimirConsola(expresiones.generar(valor), false));
+            cuerpo.emitir(new ImprimirConsola(g.expresiones().generar(valor), false));
         }
     }
 }

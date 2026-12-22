@@ -15,17 +15,17 @@ public final class ExtractorEstructurasPig {
     private ExtractorEstructurasPig() { }
 
     public static List<EstructuraC3D> desde(TablaSimbolosPig tabla) {
-        List<EstructuraC3D> resultado = new ArrayList<>();
-        for (DefinicionEstructura def : tabla.getEstructuras().values()) {
-            List<CampoC3D> campos = new ArrayList<>();
-            for (var campo : def.atributos().entrySet()) {
-                boolean arreglo = def.dimensionesDe(campo.getKey()) > 0;
-                campos.add(new CampoC3D(campo.getKey(),
-                        TiposCanonicos.canonico(campo.getValue()) + (arreglo ? "[]" : ""),
-                        def.tamanoDe(campo.getKey())));
-            }
-            resultado.add(new EstructuraC3D(def.nombre(), campos));
+        return tabla.getEstructuras().values().stream().map(ExtractorEstructurasPig::convertir).toList();
+    }
+
+    public static EstructuraC3D convertir(DefinicionEstructura def) {
+        List<CampoC3D> campos = new ArrayList<>();
+        for (var campo : def.atributos().entrySet()) {
+            boolean arreglo = def.dimensionesDe(campo.getKey()) > 0;
+            campos.add(new CampoC3D(campo.getKey(),
+                    TiposCanonicos.canonico(campo.getValue()) + (arreglo ? "[]" : ""),
+                    def.tamanoDe(campo.getKey())));
         }
-        return resultado;
+        return new EstructuraC3D(def.nombre(), campos);
     }
 }
