@@ -5,6 +5,7 @@ import com.example.stack_over_pig2.Y.ast.nodos.NodoParametro;
 import com.example.stack_over_pig2.Y.ast.nodos.NodoProgramaY;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
 import com.example.stack_over_pig2.comun.c3d.fabricas.FabricaEtiquetas;
+import com.example.stack_over_pig2.comun.c3d.generador.CatalogoClases;
 import com.example.stack_over_pig2.comun.c3d.generador.CuerpoFuncion;
 import com.example.stack_over_pig2.comun.c3d.generador.FirmaFuncion;
 import com.example.stack_over_pig2.comun.c3d.generador.GeneradoresComunes;
@@ -38,7 +39,7 @@ public class GeneradorProgramaY {
         cuerpo.tipoRetorno(firma.tipoRetorno());
 
         ResolvedorCamposY campos = new ResolvedorCamposY(programa);   // uno por función: las locales no se filtran a otras
-        GeneradoresComunes g = new GeneradoresComunes(cuerpo, catalogo, campos, new ExpresionesPropiasY());
+        GeneradoresComunes g = new GeneradoresComunes(cuerpo, catalogo, CatalogoClases.VACIO, campos, new ExpresionesPropiasY());
         GeneradorSentenciasY sentencias = new GeneradorSentenciasY(cuerpo, g, campos, estructurasLocales);
 
         List<ParametroC3D> parametros = new ArrayList<>();

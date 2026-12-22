@@ -303,7 +303,8 @@ public class VentanaPrincipal {
     private void analizarZ(EditorCodigo editor) {
         panelSalida.imprimirConsola("Analizando " + editor.getArchivoActual().getName() + " como Zetariano");
         Path archivo = editor.getArchivoActual().toPath();
-        UbicacionArchivoZ ubicacion = new UbicacionArchivoZ(archivo, carpetaRaizProyecto(archivo));
+        Path raiz = carpetaRaizProyecto(archivo);
+        UbicacionArchivoZ ubicacion = new UbicacionArchivoZ(archivo, raiz);
 
         ResultadoCompilacionZ resultado = servicioZ.analizar(editor.getTexto(), Map.of(), ubicacion);
 
@@ -331,8 +332,12 @@ public class VentanaPrincipal {
         }
     }
 
-    /** PROVISIONAL: usa la carpeta del archivo. Cámbiala por la raíz real del proyecto abierto. */
+    /** Raíz del proyecto: la carpeta abierta en el árbol (con "Abrir carpeta"), o la carpeta del archivo si no hay árbol. */
     private Path carpetaRaizProyecto(Path archivo) {
+        if (arbol.getRoot() != null && arbol.getRoot().getValue() != null) {
+            File raiz = arbol.getRoot().getValue();
+            if (raiz.isDirectory()) return raiz.toPath();
+        }
         return archivo.toAbsolutePath().getParent();
     }
 

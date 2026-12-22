@@ -162,6 +162,8 @@ public class ValidadorImportacionesPig {
         return true;
     }
 
+    public List<NodoClaseZ> getClasesZ() { return clasesImportadas; }
+
     /** Convierte la clase .z en DefinicionClase, la registra en símbolos y la agrega a tipos. */
     private void registrarClaseZ(NodoClaseZ clase) {
         Map<String, AtributoClase> atributos = new LinkedHashMap<>();

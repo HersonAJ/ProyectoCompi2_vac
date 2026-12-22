@@ -1,6 +1,8 @@
 package com.example.stack_over_pig2.comun.c3d.generador;
 
 import com.example.stack_over_pig2.comun.NodoExprComun;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.control.Etiqueta;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.control.Salto;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.CompararTexto;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.Concatenar;
@@ -21,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** Literales, variables, operaciones, comparaciones, concatenación, incrementos y llamadas a funciones. Sirve a los tres lenguajes. */
+/** Literales, variables, operaciones, comparaciones, concatenación, incrementos, ternario y llamadas. Sirve a los tres lenguajes. */
 public class GeneradorExpresiones {
 
     private static final Set<String> COMPARACIONES = Set.of("==", "!=", "<", ">", "<=", ">=");
@@ -29,8 +31,9 @@ public class GeneradorExpresiones {
     private final CuerpoFuncion cuerpo;
     private final CatalogoFunciones funciones;
     private final ExpresionesPropias propias;
-    private GeneradorCondiciones condiciones;   // && y || necesitan saltos
+    private GeneradorCondiciones condiciones;
     private ResolvedorLugares lugares;
+    private GeneradorLlamadasMetodo llamadas;
 
     public GeneradorExpresiones(CuerpoFuncion cuerpo, CatalogoFunciones funciones, ExpresionesPropias propias) {
         this.cuerpo = cuerpo;
@@ -38,31 +41,34 @@ public class GeneradorExpresiones {
         this.propias = propias;
     }
 
-    public void conectar(GeneradorCondiciones condiciones, ResolvedorLugares lugares) {
+    public void conectar(GeneradorCondiciones condiciones, ResolvedorLugares lugares, GeneradorLlamadasMetodo llamadas) {
         this.condiciones = condiciones;
         this.lugares = lugares;
+        this.llamadas = llamadas;
     }
 
-    /** Devuelve el operando con el valor; null solo para una llamada a una función sin retorno. */
+    public GeneradorLlamadasMetodo llamadas() { return llamadas; }
+
+    /** Devuelve el operando con el valor; null solo para una llamada sin retorno. */
     public Operando generar(NodoExprComun expr) {
+        if (propias.maneja(expr)) return propias.generar(expr, this);
         return switch (expr) {
             case LiteralEntero e -> new Literal(e.valor(), TiposCanonicos.ENTERO);
             case LiteralDecimal e -> new Literal(e.valor(), TiposCanonicos.DECIMAL);
             case LiteralCadena e -> new Literal(e.valor(), TiposCanonicos.TEXTO);
             case LiteralCaracter e -> new Literal(e.valor(), TiposCanonicos.CARACTER);
             case LiteralBool e -> new Literal(e.valor(), TiposCanonicos.BOOLEANO);
-            case Identificador id -> variable(id);
+            case Identificador id -> lugares.resolver(id).cargar(cuerpo);
             case Binaria b -> binaria(b);
             case IncrementoDecremento i -> incremento(i.operando(), i.operador(), i.prefijo());
             case AccesoArray a -> lugares.resolver(a).cargar(cuerpo);
             case AccesoAtributo a -> lugares.resolver(a).cargar(cuerpo);
             case LlamadaFuncion l -> llamadaFuncion(l);
-            default -> propias.generar(expr, this).orElseThrow(() -> new UnsupportedOperationException(
-                    "C3D: expresión aún no soportada: " + expr.getClass().getSimpleName()));
+            case LlamadaMetodo m -> llamadas.metodo(generar(m.objeto()), m.nombre(), m.argumentos());
+            default -> throw new UnsupportedOperationException(
+                    "C3D: expresión aún no soportada: " + expr.getClass().getSimpleName());
         };
     }
-
-    public Variable variable(Identificador id) { return variable(id.nombre()); }
 
     public Variable variable(String nombre) {
         return cuerpo.nombres().resolver(nombre).orElseThrow(() -> new IllegalStateException(
@@ -95,6 +101,36 @@ public class GeneradorExpresiones {
         return t;
     }
 
+    /** cond ? a : b. El tipo del resultado es el de la rama verdadera; la falsa se convierte a ese tipo. */
+    public Operando ternaria(NodoExprComun cond, NodoExprComun siVerdadero, NodoExprComun siFalso) {
+        int falso = cuerpo.nuevaEtiqueta();
+        int fin = cuerpo.nuevaEtiqueta();
+        condiciones.saltarSiFalso(cond, falso);
+        Operando a = generar(siVerdadero);
+        Temporal resultado = cuerpo.nuevoTemporal(a.tipo());
+        cuerpo.emitir(new AsignacionVariable(resultado, a));
+        cuerpo.emitir(new Salto(fin));
+        cuerpo.emitir(new Etiqueta(falso));
+        Operando b = generar(siFalso);
+        cuerpo.emitir(new AsignacionVariable(resultado, ConversorTipos.a(cuerpo, b, resultado.tipo())));
+        cuerpo.emitir(new Etiqueta(fin));
+        return resultado;
+    }
+
+    /** new tipo[d1][d2]...: una dimensión null es un corchete vacío. */
+    public Operando nuevoArreglo(String tipoBase, List<NodoExprComun> dimensiones) {
+        List<Operando> tamanos = new ArrayList<>();
+        for (NodoExprComun d : dimensiones) tamanos.add(d == null ? null : generar(d));
+        return ReservaArreglos.reservar(cuerpo, tipoBase, tamanos);
+    }
+
+    /** Aplica un operador aritmético o de comparación a dos operandos ya evaluados (con promoción y concatenación). */
+    public Operando operar(String op, Operando izq, Operando der) {
+        if (COMPARACIONES.contains(op)) return comparacion(op, izq, der);
+        if (op.equals("+") && (esTexto(izq) || esTexto(der))) return concatenacion(izq, der);
+        return aritmetica(op, izq, der);
+    }
+
     private Operando llamadaFuncion(LlamadaFuncion l) {
         FirmaFuncion firma = funciones.buscar(l.nombre()).orElseThrow(() -> new IllegalStateException(
                 "C3D: función desconocida: " + l.nombre()));
@@ -111,12 +147,9 @@ public class GeneradorExpresiones {
     private Operando binaria(Binaria b) {
         String op = b.operador();
         if (op.equals("&&") || op.equals("||")) return condiciones.valorLogico(b);
-
         Operando izq = generar(b.izquierda());
         Operando der = generar(b.derecha());
-        if (COMPARACIONES.contains(op)) return comparacion(op, izq, der);
-        if (op.equals("+") && (esTexto(izq) || esTexto(der))) return concatenacion(izq, der);
-        return aritmetica(op, izq, der);
+        return operar(op, izq, der);
     }
 
     private Operando aritmetica(String op, Operando izq, Operando der) {

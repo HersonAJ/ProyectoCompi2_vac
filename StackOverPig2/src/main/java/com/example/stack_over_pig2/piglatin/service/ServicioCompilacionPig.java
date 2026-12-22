@@ -164,7 +164,8 @@ public class ServicioCompilacionPig {
         ProgramaC3D programaC3D = null;
         if (exitoso) {
             try {
-                programaC3D = new GeneradorCuartetas().generar(programa, validador.getTabla(), validador.getImportaciones().getProgramasY());
+                programaC3D = new GeneradorCuartetas().generar(programa, validador.getTabla(),
+                        validador.getImportaciones().getProgramasY(), validador.getImportaciones().getClasesZ());
             } catch (Exception e) {
                 return new ResultadoCompilacionPig(
                         false, programa,

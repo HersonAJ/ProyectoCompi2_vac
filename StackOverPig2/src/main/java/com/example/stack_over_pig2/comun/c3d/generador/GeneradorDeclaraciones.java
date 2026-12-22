@@ -1,16 +1,12 @@
 package com.example.stack_over_pig2.comun.c3d.generador;
 
 import com.example.stack_over_pig2.comun.NodoExprComun;
-import com.example.stack_over_pig2.comun.c3d.cuartetas.control.Etiqueta;
-import com.example.stack_over_pig2.comun.c3d.cuartetas.control.Salto;
-import com.example.stack_over_pig2.comun.c3d.cuartetas.control.SaltoCondicional;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.CargaCampo;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.CargaElemento;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.GuardaCampo;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.GuardaElemento;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.NuevoArreglo;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.ReservaEstructura;
-import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionBinaria;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.valores.AsignacionVariable;
 import com.example.stack_over_pig2.comun.c3d.operandos.Literal;
 import com.example.stack_over_pig2.comun.c3d.operandos.Operando;
@@ -62,21 +58,10 @@ public class GeneradorDeclaraciones {
         List<List<Operando>> valores = new ArrayList<>();
         if (inicializacion != null) for (List<NodoExprComun> fila : inicializacion) valores.add(evaluar(fila));
 
+        Operando reservada = ReservaArreglos.reservar(cuerpo, elemento, List.<Operando>of(
+                new Literal(filas, TiposCanonicos.ENTERO), new Literal(columnas, TiposCanonicos.ENTERO)));
         Variable m = cuerpo.nombres().declarar(nombre, elemento + "[][]");
-        cuerpo.emitir(new NuevoArreglo(m, elemento + "[]", new Literal(filas, TiposCanonicos.ENTERO)));
-
-        Temporal k = cuerpo.nuevoTemporal(TiposCanonicos.ENTERO);
-        int inicio = cuerpo.nuevaEtiqueta();
-        int fin = cuerpo.nuevaEtiqueta();
-        cuerpo.emitir(new AsignacionVariable(k, new Literal(0, TiposCanonicos.ENTERO)));
-        cuerpo.emitir(new Etiqueta(inicio));
-        cuerpo.emitir(new SaltoCondicional(k, ">=", new Literal(filas, TiposCanonicos.ENTERO), fin));
-        Temporal fila = cuerpo.nuevoTemporal(elemento + "[]");
-        cuerpo.emitir(new NuevoArreglo(fila, elemento, new Literal(columnas, TiposCanonicos.ENTERO)));
-        cuerpo.emitir(new GuardaElemento(m, k, fila));
-        cuerpo.emitir(new OperacionBinaria(k, k, "+", new Literal(1, TiposCanonicos.ENTERO)));
-        cuerpo.emitir(new Salto(inicio));
-        cuerpo.emitir(new Etiqueta(fin));
+        cuerpo.emitir(new AsignacionVariable(m, reservada));
 
         for (int i = 0; i < valores.size(); i++) {
             Temporal filaI = cuerpo.nuevoTemporal(elemento + "[]");
@@ -118,11 +103,13 @@ public class GeneradorDeclaraciones {
 
     private Operando valorPorDefecto(String tipo) {
         return switch (tipo) {
+            case TiposCanonicos.ENTERO -> new Literal(0, tipo);
             case TiposCanonicos.DECIMAL -> new Literal(0.0, tipo);
             case TiposCanonicos.CARACTER -> new Literal("\\0", tipo);
             case TiposCanonicos.BOOLEANO -> new Literal(false, tipo);
             case TiposCanonicos.TEXTO -> new Literal("", tipo);
-            default -> new Literal(0, TiposCanonicos.ENTERO);
+            default -> new Literal(null, TiposCanonicos.NULO);
         };
     }
+
 }

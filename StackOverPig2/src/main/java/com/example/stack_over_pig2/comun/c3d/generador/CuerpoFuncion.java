@@ -20,6 +20,7 @@ public class CuerpoFuncion {
     private final TablaNombresLocales nombres = new TablaNombresLocales();
     private final Deque<ContextoCiclo> ciclos = new ArrayDeque<>();
     private String tipoRetorno = TiposCanonicos.VACIO;
+    private String claseActual;
 
     public CuerpoFuncion(FabricaEtiquetas etiquetas) { this.etiquetas = etiquetas; }
 
@@ -43,4 +44,7 @@ public class CuerpoFuncion {
     public void salirSwitch() { ciclos.pop(); }
 
     public ContextoCiclo cicloActual() { return ciclos.peek(); }
+
+    public String claseActual() { return claseActual; }
+    public void claseActual(String clase) { this.claseActual = clase; }
 }

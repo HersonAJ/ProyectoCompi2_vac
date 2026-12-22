@@ -34,7 +34,7 @@ public class GeneradorSentenciasPig implements GeneradorBloque {
     @Override
     public void generarSentencia(NodoSentenciaComun s) {
         switch (s) {
-            case DeclaracionVariableP d -> declaracionVariable(d);
+            case DeclaracionVariableP d -> g.declaraciones().variable(d.tipo(), d.nombre(), d.inicializacion());
             case DeclaracionArregloP d -> g.declaraciones().arreglo(d.tipo(), d.nombre(), d.tamano(), d.inicializacion());
             case DeclaracionStructP d -> g.declaraciones().estructura(d.tipo(), d.nombre(), d.inicializacion());
             case AsignacionP a -> g.asignaciones().asignar(a.destino(), a.valor());
@@ -51,6 +51,7 @@ public class GeneradorSentenciasPig implements GeneradorBloque {
                     c.cuerpo());
             case InterrupcionCicloP i -> interrupcion(i);
             case LlamadaFuncionSentenciaP l -> g.expresiones().generar(l.llamada());
+            case LlamadaMetodoSentenciaP l -> g.expresiones().generar(l.llamada());
             case LecturaP l -> lectura(l);
             case EscrituraP e -> escritura(e);
             default -> throw new UnsupportedOperationException(
