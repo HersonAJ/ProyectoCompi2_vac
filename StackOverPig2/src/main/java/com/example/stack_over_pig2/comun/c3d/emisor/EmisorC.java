@@ -7,7 +7,7 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.control.SaltoCondicional;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.es.ImprimirConsola;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.es.LeerConsola;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
-import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.LlamadaConReceptor;   // NUEVO
+import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.LlamadaConReceptor;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.LlamadaMetodo;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.CargaCampo;
@@ -71,11 +71,11 @@ public class EmisorC {
     private Map<String, String> literalesTexto = new LinkedHashMap<>();
     private Map<String, Map<String, Integer>> offsetsLocales = new LinkedHashMap<>();
 
-    private final Map<Object, Integer> idDeLlamada = new HashMap<>();
+    private final Map<Object, Integer> idDeLlamada = new java.util.IdentityHashMap<>();
     private int siguienteIdRetorno = 1;
     private final Map<String, List<Integer>> idsDeFuncion = new LinkedHashMap<>();
 
-    private int contadorEtiquetasAux = 1;   // NUEVO: numeracion de etiquetas auxiliares
+    private int contadorEtiquetasAux = 1;
 
     public String emitir(ProgramaC3D programa) {
         for (FuncionC3D f : programa.funciones()) funciones.put(f.nombre(), f);
@@ -93,7 +93,7 @@ public class EmisorC {
                     int id = siguienteIdRetorno++;
                     idDeLlamada.put(lm, id);
                     idsDeFuncion.computeIfAbsent(lm.funcion(), k -> new ArrayList<>()).add(id);
-                } else if (c instanceof LlamadaConReceptor lcr) {   // NUEVO
+                } else if (c instanceof LlamadaConReceptor lcr) {
                     int id = siguienteIdRetorno++;
                     idDeLlamada.put(lcr, id);
                     idsDeFuncion.computeIfAbsent(lcr.metodo(), k -> new ArrayList<>()).add(id);
@@ -126,6 +126,8 @@ public class EmisorC {
         extras.add(T_DER);
         extras.add(T_C1);
         extras.add(T_C2);
+        extras.add("t_concat");
+        extras.add("t_cmp");
 
         // 5. Cabecera
         out.append("#include <stdio.h>\n\n");
@@ -207,7 +209,7 @@ public class EmisorC {
         else if (c instanceof RetornoFuncion ret) { addVar(res, ret.valor()); }
         else if (c instanceof Llamada ll) { addVar(res, ll.destino()); for (Operando a : ll.argumentos()) addVar(res, a); }
         else if (c instanceof LlamadaMetodo lm) { addVar(res, lm.destino()); addVar(res, lm.receptor()); for (Operando a : lm.argumentos()) addVar(res, a); }
-        else if (c instanceof LlamadaConReceptor lcr) {   // NUEVO
+        else if (c instanceof LlamadaConReceptor lcr) {
             addVar(res, lcr.destino());
             addVar(res, lcr.receptor());
             for (Operando a : lcr.argumentos()) addVar(res, a);
@@ -250,7 +252,7 @@ public class EmisorC {
         else if (c instanceof RetornoFuncion ret) { res.add(ret.valor()); }
         else if (c instanceof Llamada ll) { res.add(ll.destino()); res.addAll(ll.argumentos()); }
         else if (c instanceof LlamadaMetodo lm) { res.add(lm.destino()); res.add(lm.receptor()); res.addAll(lm.argumentos()); }
-        else if (c instanceof LlamadaConReceptor lcr) {   // NUEVO
+        else if (c instanceof LlamadaConReceptor lcr) {
             res.add(lcr.destino());
             res.add(lcr.receptor());
             res.addAll(lcr.argumentos());
@@ -340,7 +342,7 @@ public class EmisorC {
         else if (c instanceof NuevoObjeto no) emitirNuevoObjeto(no, f);
         else if (c instanceof Llamada ll) emitirLlamada(ll, f);
         else if (c instanceof LlamadaMetodo lm) emitirLlamadaMetodo(lm, f);
-        else if (c instanceof LlamadaConReceptor lcr) emitirLlamadaConReceptor(lcr, f);   // NUEVO
+        else if (c instanceof LlamadaConReceptor lcr) emitirLlamadaConReceptor(lcr, f);
         else if (c instanceof ImprimirConsola imp) emitirImprimir(imp, f);
         else if (c instanceof LeerConsola leer) emitirLeer(leer, f);
         else if (c instanceof RetornoFuncion ret) emitirRetorno(ret, f);
@@ -363,30 +365,42 @@ public class EmisorC {
         }
     }
 
+    //Asignacion
+    private void emitirAsignacionA(Operando destino, String exprValor, FuncionC3D f) {
+        if (destino instanceof Variable v) {
+            int offset = offsetDe(v, f);
+            String d = "d_" + v.nombre();
+            out.append("    ").append(d).append(" = ").append(P).append(" + ").append(offset).append(";\n");
+            out.append("    ").append(STACK).append("[(int)").append(d).append("] = ")
+                    .append(exprValor).append(";\n");
+        } else if (destino instanceof Temporal t) {
+            out.append("    ").append(t.texto()).append(" = ").append(exprValor).append(";\n");
+        } else {
+            out.append("    // TODO asignacion a ").append(destino.getClass().getSimpleName()).append("\n");
+        }
+    }
     // ---------- OPERACIONES ----------
 
     private void emitirBinaria(OperacionBinaria b, FuncionC3D f) {
-        out.append("    ").append(b.destino().texto()).append(" = ")
-                .append(expr(b.izquierda(), f)).append(" ").append(b.operador()).append(" ")
-                .append(expr(b.derecha(), f)).append(";\n");
+        String exprValor = expr(b.izquierda(), f) + " " + b.operador() + " " + expr(b.derecha(), f);
+        emitirAsignacionA(b.destino(), exprValor, f);
     }
 
     private void emitirUnaria(OperacionUnaria u, FuncionC3D f) {
-        out.append("    ").append(u.destino().texto()).append(" = ")
-                .append(u.operador()).append(expr(u.operando(), f)).append(";\n");
+        String exprValor = u.operador() + expr(u.operando(), f);
+        emitirAsignacionA(u.destino(), exprValor, f);
     }
 
     private void emitirConversion(Conversion c, FuncionC3D f) {
-        out.append("    ").append(c.destino().texto()).append(" = (")
-                .append(tipoC(c.destino().tipo())).append(") ")
-                .append(expr(c.fuente(), f)).append(";\n");
+        String exprValor = "(" + tipoC(c.destino().tipo()) + ") " + expr(c.fuente(), f);
+        emitirAsignacionA(c.destino(), exprValor, f);
     }
 
     // ---------- CONCATENAR ----------
 
     private void emitirConcatenar(Concatenar c, FuncionC3D f) {
-        int n = contadorEtiquetasAux++;   // NUEVO
-        String tDest = c.destino().texto();
+        int n = contadorEtiquetasAux++;
+        String tDest = "t_concat";
         out.append("    // --- concatenar textos (bucle inline) ---\n");
         out.append("    ").append(tDest).append(" = ").append(H).append(";\n");
         out.append("    ").append(T_IZQ).append(" = ").append(expr(c.izquierda(), f)).append(";\n");
@@ -410,12 +424,14 @@ public class EmisorC {
         out.append("    ").append(HEAP).append("[(int)").append(H).append("] = -1;\n");
         out.append("    ").append(H).append(" = ").append(H).append(" + 1;\n");
         out.append("    // --- fin concatenar ---\n");
+        emitirAsignacionA(c.destino(), tDest, f);
     }
 
     // ---------- COMPARAR TEXTO ----------
 
     private void emitirCompararTexto(CompararTexto c, FuncionC3D f) {
-        int n = contadorEtiquetasAux++;   // NUEVO
+        int n = contadorEtiquetasAux++;
+        String tCmp = "t_cmp";
         out.append("    // --- comparar textos (bucle inline) ---\n");
         out.append("    ").append(T_IZQ).append(" = ").append(expr(c.izquierda(), f)).append(";\n");
         out.append("    ").append(T_DER).append(" = ").append(expr(c.derecha(), f)).append(";\n");
@@ -428,12 +444,13 @@ public class EmisorC {
         out.append("    ").append(T_DER).append(" = ").append(T_DER).append(" + 1;\n");
         out.append("    goto L_cmp_").append(n).append(";\n");
         out.append("  L_cmp_si_").append(n).append(":\n");
-        out.append("    ").append(c.destino().texto()).append(" = 1;\n");
+        out.append("    ").append(tCmp).append(" = 1;\n");
         out.append("    goto L_cmp_fin_").append(n).append(";\n");
         out.append("  L_cmp_no_").append(n).append(":\n");
-        out.append("    ").append(c.destino().texto()).append(" = 0;\n");
+        out.append("    ").append(tCmp).append(" = 0;\n");
         out.append("  L_cmp_fin_").append(n).append(":\n");
         out.append("    // --- fin comparar ---\n");
+        emitirAsignacionA(c.destino(), tCmp, f);
     }
 
     // ---------- ARREGLOS ----------
@@ -646,7 +663,6 @@ public class EmisorC {
         out.append("    // --- fin llamada ---\n");
     }
 
-    // NUEVO: igual que emitirLlamadaMetodo pero con los accesores de LlamadaConReceptor
     private void emitirLlamadaConReceptor(LlamadaConReceptor lcr, FuncionC3D f) {
         FuncionC3D destino = funciones.get(lcr.metodo());
         if (destino == null) {
@@ -704,7 +720,7 @@ public class EmisorC {
         Operando valor = imp.valor();
         String tipo = valor.tipo();
         if (TiposCanonicos.TEXTO.equals(tipo)) {
-            int n = contadorEtiquetasAux++;   // NUEVO
+            int n = contadorEtiquetasAux++;
             out.append("    // --- imprimir texto (bucle inline) ---\n");
             out.append("    ").append(T_CAD).append(" = ").append(expr(valor, f)).append(";\n");
             out.append("  L_imp_").append(n).append(":\n");
