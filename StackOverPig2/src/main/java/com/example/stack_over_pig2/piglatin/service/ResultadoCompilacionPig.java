@@ -25,6 +25,9 @@ public class ResultadoCompilacionPig {
 
     private final ProgramaC3D programaC3D;
 
+    /** Código C generado a partir del ProgramaC3D. null si el análisis no fue exitoso. */
+    private final String codigoC;
+
     public ResultadoCompilacionPig(boolean exitoso,
                                    NodoProgramaP programa,
                                    TablaSimbolosPig tablaSimbolos,
@@ -35,7 +38,8 @@ public class ResultadoCompilacionPig {
                                    List<String> mensajesInternos,
                                    String codigoRiscV,
                                    String salidaEjecucionRiscV,
-                                   ProgramaC3D programaC3D) {
+                                   ProgramaC3D programaC3D,
+                                   String codigoC) {
         this.exitoso = exitoso;
         this.programa = programa;
         this.tablaSimbolos = tablaSimbolos;
@@ -47,6 +51,7 @@ public class ResultadoCompilacionPig {
         this.codigoRiscV = codigoRiscV;
         this.salidaEjecucionRiscV = salidaEjecucionRiscV;
         this.programaC3D = programaC3D;
+        this.codigoC = codigoC;
     }
 
     public boolean isExitoso() { return exitoso; }
@@ -62,6 +67,8 @@ public class ResultadoCompilacionPig {
     public String getSalidaEjecucionRiscV() { return salidaEjecucionRiscV; }
 
     public ProgramaC3D getProgramaC3D() { return programaC3D; }
+
+    public String getCodigoC() { return codigoC; }
 
     public boolean hayErrores() {
         return !erroresLexicos.isEmpty()

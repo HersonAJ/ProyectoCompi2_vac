@@ -6,6 +6,7 @@ import com.example.stack_over_pig2.Y.semantica.error.ErrorPosicional;
 import com.example.stack_over_pig2.Y.semantica.error.ErrorSemantico;
 import com.example.stack_over_pig2.c3d.GeneradorCuartetas;
 import com.example.stack_over_pig2.comun.NodoAST;
+import com.example.stack_over_pig2.comun.c3d.emisor.EmisorC;
 import com.example.stack_over_pig2.comun.c3d.programa.ProgramaC3D;
 import com.example.stack_over_pig2.piglatin.ast.Builder.ASTBuilderPig;
 import com.example.stack_over_pig2.piglatin.ast.nodos.NodoProgramaP;
@@ -28,7 +29,7 @@ public class ServicioCompilacionPig {
                     List.of(), List.of(), List.of(),
                     List.of("El código está vacío"),
                     null, null,
-                    null
+                    null, null
             );
         }
         try {
@@ -40,7 +41,7 @@ public class ServicioCompilacionPig {
                     List.of(), List.of(), List.of(),
                     List.of("Estructura demasiado profunda o inválida."),
                     null, null,
-                    null
+                    null, null
             );
         } catch (Exception e) {
             return new ResultadoCompilacionPig(
@@ -49,7 +50,7 @@ public class ServicioCompilacionPig {
                     List.of(), List.of(), List.of(),
                     List.of("Error interno inesperado: " + e.getMessage()),
                     null, null,
-                    null
+                    null, null
             );
         }
     }
@@ -76,7 +77,7 @@ public class ServicioCompilacionPig {
                     null, null,
                     erroresLexicos, List.of(), List.of(), List.of(),
                     null, null,
-                    null
+                    null, null
             );
         }
 
@@ -106,7 +107,7 @@ public class ServicioCompilacionPig {
                     null, null,
                     List.of(), erroresSintacticos, List.of(), List.of(),
                     null, null,
-                    null
+                    null, null
             );
         }
 
@@ -123,7 +124,7 @@ public class ServicioCompilacionPig {
                     List.of(), List.of(), List.of(),
                     List.of("Error al construir el AST: " + e.getMessage()),
                     null, null,
-                    null
+                    null, null
             );
         }
         if (programa == null) {
@@ -133,7 +134,7 @@ public class ServicioCompilacionPig {
                     List.of(), List.of(), List.of(),
                     List.of("El AST resultante es nulo"),
                     null, null,
-                    null
+                    null, null
             );
         }
 
@@ -154,18 +155,24 @@ public class ServicioCompilacionPig {
                     List.of(), List.of(), List.of(),
                     List.of("Error en validación semántica: " + e.getMessage()),
                     null, null,
-                    null
+                    null, null
             );
         }
 
         boolean exitoso = erroresSemanticos.isEmpty();
 
-        // 5. GENERAR CUARTETAS (solo si el análisis fue exitoso)
+        // 5. GENERAR CUARTETAS Y C
         ProgramaC3D programaC3D = null;
+        String codigoC = null;
         if (exitoso) {
             try {
-                programaC3D = new GeneradorCuartetas().generar(programa, validador.getTabla(),
-                        validador.getImportaciones().getProgramasY(), validador.getImportaciones().getClasesZ());
+                programaC3D = new GeneradorCuartetas().generar(
+                        programa,
+                        validador.getTabla(),
+                        validador.getImportaciones().getProgramasY(),
+                        validador.getImportaciones().getClasesZ()
+                );
+                codigoC = new EmisorC().emitir(programaC3D);
             } catch (Exception e) {
                 return new ResultadoCompilacionPig(
                         false, programa,
@@ -173,7 +180,7 @@ public class ServicioCompilacionPig {
                         List.of(), List.of(), List.of(),
                         List.of("Error al generar cuartetas: " + e.getMessage()),
                         null, null,
-                        null
+                        null, null
                 );
             }
         }
@@ -189,7 +196,8 @@ public class ServicioCompilacionPig {
                 List.of(),
                 null,
                 null,
-                programaC3D
+                programaC3D,
+                codigoC
         );
     }
 }
