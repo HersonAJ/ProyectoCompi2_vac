@@ -28,7 +28,6 @@ import com.example.stack_over_pig2.comun.c3d.operandos.Variable;
 import com.example.stack_over_pig2.comun.c3d.programa.CampoC3D;
 import com.example.stack_over_pig2.comun.c3d.programa.EstructuraC3D;
 import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
-import com.example.stack_over_pig2.comun.c3d.programa.ParametroC3D;
 import com.example.stack_over_pig2.comun.c3d.programa.ProgramaC3D;
 import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
 
@@ -47,7 +46,6 @@ public class EmisorC {
     private static final String P = "P";
     private static final String H = "H";
 
-    // Auxiliares con nombres fijos (declarados una vez en la cabecera)
     private static final String T_DIR = "t_dir";
     private static final String T_IDX = "t_idx";
     private static final String T_BASE = "t_base";
@@ -62,7 +60,7 @@ public class EmisorC {
 
     private final StringBuilder out = new StringBuilder();
     private final Set<String> extras = new LinkedHashSet<>();
-    private final Set<String> dVariables = new LinkedHashSet<>();   // d_<nombre> de cada variable local
+    private final Set<String> dVariables = new LinkedHashSet<>();
 
     private Map<String, FuncionC3D> funciones = new LinkedHashMap<>();
     private Map<String, EstructuraC3D> estructuras = new LinkedHashMap<>();
@@ -88,7 +86,7 @@ public class EmisorC {
             }
         }
 
-        // 2. Recolectar temporales de las cuartetas, offsets y d_<nombre>
+        // 2. Recolectar temporales, offsets, d_<nombre>
         Set<String> temporales = new LinkedHashSet<>();
         for (FuncionC3D f : programa.funciones()) {
             calcularOffsetsLocales(f);
@@ -98,11 +96,10 @@ public class EmisorC {
             }
         }
 
-        // 3. Reservar literales de texto (no añadir a extras: se declaran en su bloque)
+        // 3. Literales
         reservarLiteralesTexto(programa);
 
-        // 4. Declarar auxiliares fijos (si se usan) y d_<nombre>
-        // Los auxiliares fijos se declaran siempre (es más simple y no hace daño)
+        // 4. Auxiliares fijos
         extras.add(T_DIR);
         extras.add(T_IDX);
         extras.add(T_BASE);
@@ -122,26 +119,46 @@ public class EmisorC {
         out.append("float ").append(P).append(";\n");
         out.append("float ").append(H).append(";\n");
 
-        // 6. Declarar temporales
+        // 6. Declarar temporales, auxiliares, d_<nombre>, literales
         if (!temporales.isEmpty()) {
             out.append("float ").append(String.join(", ", temporales)).append(";\n");
         }
-        // 7. Declarar auxiliares fijos
         out.append("float ").append(String.join(", ", extras)).append(";\n");
-        // 8. Declarar d_<nombre>
         if (!dVariables.isEmpty()) {
             out.append("float ").append(String.join(", ", dVariables)).append(";\n");
         }
-        // 9. Declarar literales de texto
         if (!literalesTexto.isEmpty()) {
             out.append("float ").append(String.join(", ", literalesTexto.values())).append(";\n");
         }
         out.append("\n");
 
-        // 10. Emitir cada funcion
-        for (FuncionC3D f : programa.funciones()) {
-            emitirFuncion(f);
+        // 7. Un solo main con todo el código
+        out.append("int main() {\n");
+        out.append("    ").append(P).append(" = 0;\n");
+        out.append("    ").append(H).append(" = 0;\n");
+
+        // Reserva de literales
+        emitirReservaLiteralesTexto();
+
+        // Cuerpo del main
+        FuncionC3D main = funciones.get("main");
+        if (main != null) {
+            for (Cuarteta c : main.cuartetas()) emitirCuarteta(c, main);
         }
+
+        // Saltar sobre las funciones
+        out.append("    goto FIN;\n\n");
+
+        // Funciones no-main como etiquetas
+        for (FuncionC3D f : programa.funciones()) {
+            if ("main".equals(f.nombre())) continue;
+            emitirFuncionComoEtiqueta(f);
+        }
+
+        // Etiqueta FIN
+        out.append("  FIN:\n");
+        out.append("    return 0;\n");
+        out.append("}\n");
 
         return out.toString();
     }
@@ -196,9 +213,7 @@ public class EmisorC {
     }
 
     private void recolectarDVariables(Cuarteta c) {
-        for (Variable v : variablesDe(c)) {
-            dVariables.add("d_" + v.nombre());
-        }
+        for (Variable v : variablesDe(c)) dVariables.add("d_" + v.nombre());
     }
 
     private List<Operando> operandosDe(Cuarteta c) {
@@ -236,32 +251,27 @@ public class EmisorC {
             }
         }
         int n = 0;
-        for (String texto : textos) {
-            literalesTexto.put(texto, "lit_t" + n++);
-        }
+        for (String texto : textos) literalesTexto.put(texto, "lit_t" + n++);
     }
 
-    // ---------- FUNCIONES ----------
+    // ---------- FUNCIONES COMO ETIQUETAS ----------
 
-    private void emitirFuncion(FuncionC3D f) {
-        boolean esMain = "main".equals(f.nombre());
-        String etiquetaFin = esMain ? "FIN" : f.nombre() + "_fin";
+    private void emitirFuncionComoEtiqueta(FuncionC3D f) {
+        String etiquetaFin = f.nombre() + "_fin";
 
-        if (esMain) {
-            out.append("int main() {\n");
-            out.append("    ").append(P).append(" = 0;\n");
-            out.append("    ").append(H).append(" = 0;\n");
-            emitirReservaLiteralesTexto();
-        } else {
-            out.append("void ").append(f.nombre()).append("() {\n");
-        }
+        // Etiqueta de entrada de la "función"
+        out.append("  ").append(f.nombre()).append(":\n");
 
+        // Cuerpo
         for (Cuarteta c : f.cuartetas()) emitirCuarteta(c, f);
 
+        // Etiqueta de fin
         out.append("  ").append(etiquetaFin).append(":\n");
-        if (!esMain) emitirDispatchRetorno(f);
-        out.append(esMain ? "    return 0;\n" : "    return;\n");
-        out.append("}\n\n");
+
+        // Dispatch de retorno
+        emitirDispatchRetorno(f);
+
+        out.append("\n");
     }
 
     private void emitirReservaLiteralesTexto() {
@@ -283,7 +293,10 @@ public class EmisorC {
 
     private void emitirDispatchRetorno(FuncionC3D f) {
         List<Integer> ids = idsDeFuncion.getOrDefault(f.nombre(), List.of());
-        if (ids.isEmpty()) return;
+        if (ids.isEmpty()) {
+            out.append("    goto FIN;\n");
+            return;
+        }
         out.append("    ").append(T_ID).append(" = ").append(STACK).append("[(int)(").append(P).append(" + 1)];\n");
         for (int id : ids) {
             out.append("    if (").append(T_ID).append(" == ").append(id).append(") goto retorno_")
@@ -412,7 +425,6 @@ public class EmisorC {
         out.append("    ").append(T_DIR).append(" = ").append(H).append(";\n");
         out.append("    ").append(HEAP).append("[(int)").append(H).append("] = ").append(expr(na.tamano(), f)).append(";\n");
         out.append("    ").append(H).append(" = ").append(H).append(" + 1;\n");
-        // Guardar destino en stack si es Variable, o asignar directo si es Temporal
         if (na.destino() instanceof Variable v) {
             int offset = offsetDe(v, f);
             String d = "d_" + v.nombre();
