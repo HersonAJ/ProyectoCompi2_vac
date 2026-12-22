@@ -1,5 +1,6 @@
 package com.example.stack_over_pig2.ui;
 
+import com.example.stack_over_pig2.comun.c3d.programa.ProgramaC3D;
 import com.example.stack_over_pig2.comun.semantica.EntradaSimbolo;
 import com.example.stack_over_pig2.comun.semantica.EntradaTipo;
 import javafx.beans.property.SimpleIntegerProperty;
@@ -33,6 +34,7 @@ public class PanelSalida extends TabPane {
     private final ObservableList<FilaError> modeloErrores = FXCollections.observableArrayList();
     private final PanelTablaSimbolos panelTabla;
     private final PanelTablaTipos panelTipos;
+    private final PanelTablaCuartetas panelCuartetas;
 
     public PanelSalida() {
         setTabClosingPolicy(TabClosingPolicy.UNAVAILABLE);
@@ -50,12 +52,16 @@ public class PanelSalida extends TabPane {
         panelTabla = new PanelTablaSimbolos();
         panelTipos = new PanelTablaTipos();
 
+        //5. cuartetas
+        panelCuartetas = new PanelTablaCuartetas();
+
         getTabs().addAll(
                 new Tab("Consola", txtConsola),
                 new Tab("Errores", tablaErrores),
                 new Tab("Código RISC-V", txtRiscV),
                 new Tab("Tabla de Símbolos", panelTabla),
-                new Tab("Tabla de Tipos", panelTipos)
+                new Tab("Tabla de Tipos", panelTipos),
+                new Tab("Cuartetas", panelCuartetas)
         );
 
         configurarAtajoCopiar();
@@ -189,6 +195,7 @@ public class PanelSalida extends TabPane {
         modeloErrores.clear();
         panelTabla.limpiar();
         panelTipos.limpiar();
+        panelCuartetas.limpiar();
     }
 
     public void limpiarConsola() { txtConsola.clear(); }
@@ -224,7 +231,7 @@ public class PanelSalida extends TabPane {
     }
 
     public void seleccionarTabCuartetas() {
-        getSelectionModel().select(2);
+        getSelectionModel().select(5);
     }
 
     public void seleccionarTabTablaSimbolos() {
@@ -244,4 +251,11 @@ public class PanelSalida extends TabPane {
         panelTipos.setEntradas(entradas);
         seleccionarTabTablaTipos();
     }
+
+    public void mostrarCuartetas(ProgramaC3D programa) {
+        panelCuartetas.setPrograma(programa);
+        getSelectionModel().select(5);
+    }
+
+
 }

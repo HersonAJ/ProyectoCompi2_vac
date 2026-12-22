@@ -366,9 +366,8 @@ public class VentanaPrincipal {
             panelSalida.imprimirConsola("=== CUARTETAS ===");
             panelSalida.imprimirConsola(resultado.getProgramaC3D().volcar());
         }
-        if (resultado.getCodigoC() != null) {
-            panelSalida.imprimirConsola("=== CÓDIGO C ===");
-            panelSalida.imprimirConsola(resultado.getCodigoC());
+        if (resultado.getProgramaC3D() != null) {
+            panelSalida.mostrarCuartetas(resultado.getProgramaC3D());
         }
 
         if (resultado.isExitoso()) {
