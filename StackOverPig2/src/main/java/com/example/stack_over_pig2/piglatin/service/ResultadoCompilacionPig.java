@@ -2,6 +2,7 @@ package com.example.stack_over_pig2.piglatin.service;
 
 import com.example.stack_over_pig2.Y.semantica.error.ErrorPosicional;
 import com.example.stack_over_pig2.Y.semantica.error.ErrorSemantico;
+import com.example.stack_over_pig2.comun.c3d.programa.ProgramaC3D;
 import com.example.stack_over_pig2.piglatin.ast.nodos.NodoProgramaP;
 import com.example.stack_over_pig2.piglatin.semantica.tabla_simbolos.TablaSimbolosPig;
 import com.example.stack_over_pig2.piglatin.semantica.tabla_tipos.TablaTiposPig;
@@ -19,9 +20,10 @@ public class ResultadoCompilacionPig {
     private final List<ErrorSemantico> erroresSemanticos;
     private final List<String> mensajesInternos;
 
-    // RISC-V generado y salida de su ejecución en Venus
     private final String codigoRiscV;
     private final String salidaEjecucionRiscV;
+
+    private final ProgramaC3D programaC3D;
 
     public ResultadoCompilacionPig(boolean exitoso,
                                    NodoProgramaP programa,
@@ -32,7 +34,8 @@ public class ResultadoCompilacionPig {
                                    List<ErrorSemantico> erroresSemanticos,
                                    List<String> mensajesInternos,
                                    String codigoRiscV,
-                                   String salidaEjecucionRiscV) {
+                                   String salidaEjecucionRiscV,
+                                   ProgramaC3D programaC3D) {
         this.exitoso = exitoso;
         this.programa = programa;
         this.tablaSimbolos = tablaSimbolos;
@@ -43,6 +46,7 @@ public class ResultadoCompilacionPig {
         this.mensajesInternos = mensajesInternos;
         this.codigoRiscV = codigoRiscV;
         this.salidaEjecucionRiscV = salidaEjecucionRiscV;
+        this.programaC3D = programaC3D;
     }
 
     public boolean isExitoso() { return exitoso; }
@@ -56,6 +60,8 @@ public class ResultadoCompilacionPig {
 
     public String getCodigoRiscV() { return codigoRiscV; }
     public String getSalidaEjecucionRiscV() { return salidaEjecucionRiscV; }
+
+    public ProgramaC3D getProgramaC3D() { return programaC3D; }
 
     public boolean hayErrores() {
         return !erroresLexicos.isEmpty()

@@ -4,7 +4,9 @@ import com.example.piglatin.analizador.gramatica.PigLexer;
 import com.example.piglatin.analizador.gramatica.PigParser;
 import com.example.stack_over_pig2.Y.semantica.error.ErrorPosicional;
 import com.example.stack_over_pig2.Y.semantica.error.ErrorSemantico;
+import com.example.stack_over_pig2.c3d.GeneradorCuartetas;
 import com.example.stack_over_pig2.comun.NodoAST;
+import com.example.stack_over_pig2.comun.c3d.programa.ProgramaC3D;
 import com.example.stack_over_pig2.piglatin.ast.Builder.ASTBuilderPig;
 import com.example.stack_over_pig2.piglatin.ast.nodos.NodoProgramaP;
 import com.example.stack_over_pig2.piglatin.semantica.tabla_simbolos.TablaSimbolosPig;
@@ -18,7 +20,6 @@ import java.util.List;
 
 public class ServicioCompilacionPig {
 
-    // ANALIZAR: léxico + sintáctico + AST + semántico
     public ResultadoCompilacionPig analizar(String codigoFuente, Path carpetaRaiz) {
         if (codigoFuente == null || codigoFuente.trim().isEmpty()) {
             return new ResultadoCompilacionPig(
@@ -26,7 +27,8 @@ public class ServicioCompilacionPig {
                     null, null,
                     List.of(), List.of(), List.of(),
                     List.of("El código está vacío"),
-                    null, null
+                    null, null,
+                    null
             );
         }
         try {
@@ -37,7 +39,8 @@ public class ServicioCompilacionPig {
                     null, null,
                     List.of(), List.of(), List.of(),
                     List.of("Estructura demasiado profunda o inválida."),
-                    null, null
+                    null, null,
+                    null
             );
         } catch (Exception e) {
             return new ResultadoCompilacionPig(
@@ -45,12 +48,12 @@ public class ServicioCompilacionPig {
                     null, null,
                     List.of(), List.of(), List.of(),
                     List.of("Error interno inesperado: " + e.getMessage()),
-                    null, null
+                    null, null,
+                    null
             );
         }
     }
 
-    // IMPLEMENTACIÓN INTERNA
     private ResultadoCompilacionPig analizarInterno(String codigoFuente, Path carpetaRaiz) {
 
         // 1. LEXER
@@ -72,7 +75,8 @@ public class ServicioCompilacionPig {
                     false, null,
                     null, null,
                     erroresLexicos, List.of(), List.of(), List.of(),
-                    null, null
+                    null, null,
+                    null
             );
         }
 
@@ -101,7 +105,8 @@ public class ServicioCompilacionPig {
                     false, null,
                     null, null,
                     List.of(), erroresSintacticos, List.of(), List.of(),
-                    null, null
+                    null, null,
+                    null
             );
         }
 
@@ -117,7 +122,8 @@ public class ServicioCompilacionPig {
                     null, null,
                     List.of(), List.of(), List.of(),
                     List.of("Error al construir el AST: " + e.getMessage()),
-                    null, null
+                    null, null,
+                    null
             );
         }
         if (programa == null) {
@@ -126,7 +132,8 @@ public class ServicioCompilacionPig {
                     null, null,
                     List.of(), List.of(), List.of(),
                     List.of("El AST resultante es nulo"),
-                    null, null
+                    null, null,
+                    null
             );
         }
 
@@ -145,11 +152,29 @@ public class ServicioCompilacionPig {
                     null, null,
                     List.of(), List.of(), List.of(),
                     List.of("Error en validación semántica: " + e.getMessage()),
-                    null, null
+                    null, null,
+                    null
             );
         }
 
         boolean exitoso = erroresSemanticos.isEmpty();
+
+        // 5. GENERAR CUARTETAS (solo si el análisis fue exitoso)
+        ProgramaC3D programaC3D = null;
+        if (exitoso) {
+            try {
+                programaC3D = new GeneradorCuartetas().generar(programa, tablaSimbolos);
+            } catch (Exception e) {
+                return new ResultadoCompilacionPig(
+                        false, programa,
+                        tablaSimbolos, tablaTipos,
+                        List.of(), List.of(), List.of(),
+                        List.of("Error al generar cuartetas: " + e.getMessage()),
+                        null, null,
+                        null
+                );
+            }
+        }
 
         return new ResultadoCompilacionPig(
                 exitoso,
@@ -161,7 +186,8 @@ public class ServicioCompilacionPig {
                 erroresSemanticos,
                 List.of(),
                 null,
-                null
+                null,
+                programaC3D
         );
     }
 }

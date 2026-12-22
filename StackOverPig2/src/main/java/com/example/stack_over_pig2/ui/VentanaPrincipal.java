@@ -357,6 +357,10 @@ public class VentanaPrincipal {
         if (resultado.getTablaTipos() != null) {
             panelSalida.mostrarTablaTipos(resultado.getTablaTipos().getRegistroCompleto());
         }
+        if (resultado.getProgramaC3D() != null) {
+            panelSalida.imprimirConsola("=== CUARTETAS ===");
+            panelSalida.imprimirConsola(resultado.getProgramaC3D().volcar());
+        }
 
         if (resultado.isExitoso()) {
             panelSalida.imprimirConsola("Análisis exitoso. Sin errores.");
