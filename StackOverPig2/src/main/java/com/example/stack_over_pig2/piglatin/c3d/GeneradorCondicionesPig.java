@@ -63,11 +63,9 @@ public class GeneradorCondicionesPig {
     private void logico(Binaria b, boolean sobreVerdadero, int etiqueta) {
         boolean esAnd = "&&".equals(b.operador());
         if (esAnd != sobreVerdadero) {
-            // (&& saltando si falso) o (|| saltando si verdadero): las dos partes saltan al mismo destino
             saltar(b.izquierda(), sobreVerdadero, etiqueta);
             saltar(b.derecha(), sobreVerdadero, etiqueta);
         } else {
-            // la primera parte decide: si ya define el resultado, se sale sin saltar
             int fuera = cuerpo.nuevaEtiqueta();
             saltar(b.izquierda(), !sobreVerdadero, fuera);
             saltar(b.derecha(), sobreVerdadero, etiqueta);

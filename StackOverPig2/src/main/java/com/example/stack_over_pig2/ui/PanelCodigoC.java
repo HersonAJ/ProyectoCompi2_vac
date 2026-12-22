@@ -1,5 +1,7 @@
 package com.example.stack_over_pig2.ui;
 
+import javafx.concurrent.Task;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.ToolBar;
@@ -8,37 +10,52 @@ import javafx.scene.text.Font;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
- * Panel simple para mostrar el código C generado por el EmisorC.
- * Incluye un botón para guardarlo como archivo .c.
+ * Panel para mostrar el código C generado por el EmisorC.
+ * Incluye botones para guardarlo como archivo .c y para compilarlo con gcc.
+ * Recuerda la última ruta guardada: "Compilar" la reutiliza si existe; si no, pregunta.
+ * La compilación se hace en un hilo aparte; el resultado se muestra en un modal.
  */
 public class PanelCodigoC extends BorderPane {
 
     private final TextArea txtCodigo;
     private final Button btnGuardar;
+    private final Button btnCompilar;
+
+    /** Última ruta donde se guardó el .c (compartida por "Guardar como..." y "Compilar"). */
+    private Path ultimaRutaGuardada;
 
     public PanelCodigoC() {
-        txtCodigo = crearAreaTerminal();
-        btnGuardar = crearBotonGuardar();
+        txtCodigo = crearAreaTerminal("Aún no hay código C generado.");
+        btnGuardar = crearBoton("Guardar como...", "#388E3C");
+        btnCompilar = crearBoton("Compilar", "#1976D2");
 
-        ToolBar barra = new ToolBar(btnGuardar);
+        btnGuardar.setOnAction(e -> guardarComo());
+        btnCompilar.setOnAction(e -> compilar());
+
+        ToolBar barra = new ToolBar(btnGuardar, btnCompilar);
         barra.setStyle("-fx-background-color: #252526; -fx-border-color: transparent;");
 
         setTop(barra);
         setCenter(txtCodigo);
     }
 
-    private TextArea crearAreaTerminal() {
+    // ---------- Construcción de componentes ----------
+
+    private TextArea crearAreaTerminal(String prompt) {
         TextArea area = new TextArea();
         area.setEditable(false);
         area.setWrapText(false);
         area.setFont(Font.font("Consolas", 13));
-        area.setPromptText("Aún no hay código C generado.");
+        area.setPromptText(prompt);
 
         area.setStyle(
                 "-fx-control-inner-background: #1e1e1e;" +
@@ -67,10 +84,10 @@ public class PanelCodigoC extends BorderPane {
         return area;
     }
 
-    private Button crearBotonGuardar() {
-        Button btn = new Button("Guardar como...");
+    private Button crearBoton(String texto, String color) {
+        Button btn = new Button(texto);
         btn.setStyle(
-                "-fx-background-color: #388E3C;" +
+                "-fx-background-color: " + color + ";" +
                         "-fx-text-fill: white;" +
                         "-fx-font-weight: bold;" +
                         "-fx-background-radius: 3;" +
@@ -80,42 +97,178 @@ public class PanelCodigoC extends BorderPane {
                         "-fx-focus-color: transparent;" +
                         "-fx-faint-focus-color: transparent;"
         );
-        btn.setOnAction(e -> guardarComo());
         return btn;
     }
+
+    // ---------- Guardar como .c ----------
 
     private void guardarComo() {
         String codigo = txtCodigo.getText();
         if (codigo == null || codigo.isEmpty()) {
-            return; // no hay nada que guardar
+            mostrarModal("No hay código C para guardar.", null);
+            return;
         }
 
+        Path destino = pedirRutaC("Guardar código C como...", "programa.c");
+        if (destino == null) return;
+
+        try {
+            Files.writeString(destino, codigo, StandardCharsets.UTF_8);
+            ultimaRutaGuardada = destino;
+            mostrarModal("Guardado en:\n" + destino.toAbsolutePath(), null);
+        } catch (IOException ex) {
+            mostrarModal("No se pudo guardar el archivo:", ex.getMessage());
+        }
+    }
+
+    /** Abre un FileChooser para elegir un .c. Añade la extensión .c si falta. Devuelve null si se cancela. */
+    private Path pedirRutaC(String titulo, String nombreInicial) {
         FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Guardar código C como...");
-        fileChooser.setInitialFileName("programa.c");
+        fileChooser.setTitle(titulo);
+        fileChooser.setInitialFileName(nombreInicial);
         fileChooser.getExtensionFilters().addAll(
                 new FileChooser.ExtensionFilter("Archivos C (*.c)", "*.c"),
                 new FileChooser.ExtensionFilter("Todos los archivos", "*.*")
         );
 
         Window ventana = getScene() != null ? getScene().getWindow() : null;
-        File destino = fileChooser.showSaveDialog(ventana);
-        if (destino == null) return;
+        File elegido = fileChooser.showSaveDialog(ventana);
+        if (elegido == null) return null;
 
-        // Si el usuario no puso extensión, añadir .c
-        String ruta = destino.getAbsolutePath();
+        String ruta = elegido.getAbsolutePath();
         if (!ruta.toLowerCase().endsWith(".c")) {
-            destino = new File(ruta + ".c");
+            elegido = new File(ruta + ".c");
+        }
+        return elegido.toPath();
+    }
+
+    // ---------- Compilar con gcc ----------
+
+    private void compilar() {
+        String codigo = txtCodigo.getText();
+        if (codigo == null || codigo.isEmpty()) {
+            mostrarModal("No hay código C para compilar.", null);
+            return;
         }
 
-        try {
-            Files.writeString(destino.toPath(), codigo, StandardCharsets.UTF_8);
-        } catch (IOException ex) {
-            // No hay consola aquí; el error se puede ver en el log de JavaFX si se lanza.
-            // Si prefieres mostrarlo en el panel de errores, dímelo y lo conectamos.
-            ex.printStackTrace();
+        // 1. Resolver la ruta del .c: reutilizar la última guardada si existe; si no, preguntar.
+        Path archivoC;
+        if (ultimaRutaGuardada != null && Files.exists(ultimaRutaGuardada)) {
+            archivoC = ultimaRutaGuardada;
+            try {
+                Files.writeString(archivoC, codigo, StandardCharsets.UTF_8);
+            } catch (IOException ex) {
+                mostrarModal("No se pudo actualizar el archivo .c:", ex.getMessage());
+                return;
+            }
+        } else {
+            archivoC = pedirRutaC("Guardar código C antes de compilar...", "programa.c");
+            if (archivoC == null) return;
+            try {
+                Files.writeString(archivoC, codigo, StandardCharsets.UTF_8);
+                ultimaRutaGuardada = archivoC;
+            } catch (IOException ex) {
+                mostrarModal("No se pudo guardar el archivo .c:", ex.getMessage());
+                return;
+            }
         }
+
+        // 2. Calcular la ruta del ejecutable: mismo nombre sin .c, .exe en Windows.
+        Path ejecutable = rutaEjecutable(archivoC);
+
+        Task<ResultadoGcc> task = new Task<>() {
+            @Override
+            protected ResultadoGcc call() throws Exception {
+                return ejecutarGcc(archivoC, ejecutable);
+            }
+        };
+
+        task.setOnSucceeded(e -> {
+            ResultadoGcc r = task.getValue();
+            StringBuilder sb = new StringBuilder();
+            if (!r.salida().isBlank()) sb.append(r.salida());
+            if (r.exitCode() == 0) {
+                sb.append("\nCompilación exitosa.\n");
+                sb.append("Código fuente: ").append(archivoC.toAbsolutePath()).append('\n');
+                sb.append("Ejecutable:    ").append(ejecutable.toAbsolutePath()).append('\n');
+                mostrarModal("Compilación exitosa.", sb.toString());
+            } else {
+                sb.append("\nError de compilación (código ").append(r.exitCode()).append(").\n");
+                sb.append("Código fuente: ").append(archivoC.toAbsolutePath()).append('\n');
+                mostrarModal("Error de compilación.", sb.toString());
+            }
+        });
+        task.setOnFailed(e -> {
+            Throwable t = task.getException();
+            mostrarModal("Error al lanzar gcc:",
+                    t == null ? "desconocido" : t.getMessage());
+        });
+
+        Thread hilo = new Thread(task, "gcc-compilar");
+        hilo.setDaemon(true);
+        hilo.start();
     }
+
+    private record ResultadoGcc(int exitCode, String salida) {}
+
+    private ResultadoGcc ejecutarGcc(Path archivoC, Path ejecutable) throws IOException, InterruptedException {
+        ProcessBuilder pb = new ProcessBuilder(
+                "gcc",
+                "-std=c99",
+                archivoC.toAbsolutePath().toString(),
+                "-o",
+                ejecutable.toAbsolutePath().toString()
+        );
+        pb.redirectErrorStream(true);
+
+        Process proc = pb.start();
+
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
+            String linea;
+            while ((linea = reader.readLine()) != null) {
+                sb.append(linea).append('\n');
+            }
+        }
+
+        int exitCode = proc.waitFor();
+        return new ResultadoGcc(exitCode, sb.toString());
+    }
+
+    private Path rutaEjecutable(Path archivoC) {
+        String nombre = archivoC.getFileName().toString();
+        if (nombre.toLowerCase().endsWith(".c")) {
+            nombre = nombre.substring(0, nombre.length() - 2);
+        }
+        boolean windows = System.getProperty("os.name", "").toLowerCase().contains("win");
+        if (windows && !nombre.toLowerCase().endsWith(".exe")) {
+            nombre += ".exe";
+        }
+        return archivoC.resolveSibling(nombre);
+    }
+
+    // ---------- Modal ----------
+
+    /** Muestra un Alert modal. 'detalle' puede ser null o vacío. */
+    private void mostrarModal(String encabezado, String detalle) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Código C");
+        alert.setHeaderText(encabezado);
+        if (detalle != null && !detalle.isBlank()) {
+            TextArea area = new TextArea(detalle);
+            area.setEditable(false);
+            area.setWrapText(true);
+            area.setFont(Font.font("Consolas", 12));
+            area.setPrefRowCount(4);
+            area.setPrefColumnCount(40);
+            alert.getDialogPane().setContent(area);
+        }
+        Window ventana = getScene() != null ? getScene().getWindow() : null;
+        if (ventana != null) alert.initOwner(ventana);
+        alert.showAndWait();
+    }
+
 
     /** Muestra el código C generado. null o vacío limpia el área. */
     public void setCodigo(String codigo) {
@@ -129,5 +282,6 @@ public class PanelCodigoC extends BorderPane {
 
     public void limpiar() {
         txtCodigo.clear();
+        ultimaRutaGuardada = null;
     }
 }

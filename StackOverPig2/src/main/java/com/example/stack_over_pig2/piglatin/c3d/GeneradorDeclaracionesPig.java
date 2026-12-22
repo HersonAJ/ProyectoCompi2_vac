@@ -42,7 +42,6 @@ public class GeneradorDeclaracionesPig {
         if (d.inicializacion() instanceof InstanciaObjetoP || d.inicializacion() instanceof LiteralNuloP) {
             throw new UnsupportedOperationException("Pig C3D: los objetos van en el paso de clases");
         }
-        // el inicializador se genera antes de declarar el nombre
         Operando valor = d.inicializacion() == null ? null : expresiones.generar(d.inicializacion());
         String tipo = d.tipo() != null ? TiposCanonicos.canonico(d.tipo()) : valor.tipo();
         Variable v = cuerpo.nombres().declarar(d.nombre(), tipo);
@@ -79,7 +78,7 @@ public class GeneradorDeclaracionesPig {
             String campo = campos.get(i);
             String tipo = TiposCanonicos.canonico(def.atributos().get(campo));
             if (def.dimensionesDe(campo) > 0) {
-                var dentro = cuerpo.nuevoTemporal(tipo + "[]");           // el arreglo que vive dentro de la estructura
+                var dentro = cuerpo.nuevoTemporal(tipo + "[]");
                 cuerpo.emitir(new CargaCampo(dentro, v, campo));
                 CopiadorArreglos.copiar(cuerpo, dentro, valores.get(i), def.tamanoDe(campo), tipo);
             } else {

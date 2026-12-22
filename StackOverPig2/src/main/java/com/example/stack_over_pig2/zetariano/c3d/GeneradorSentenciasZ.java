@@ -51,7 +51,7 @@ public class GeneradorSentenciasZ implements GeneradorBloque {
             case CicloHacerMientras c -> g.control().hacerMientras(c.cuerpo(), c.condicion());
             case RetornoZ r -> retorno(r);
             case ImprimirZ i -> cuerpo.emitir(new ImprimirConsola(g.expresiones().generar(i.expresion()), i.saltoDeLinea()));
-            case LeerZ l -> cuerpo.emitir(new LeerConsola(cuerpo.nuevoTemporal(TiposCanonicos.TEXTO)));   // readln(): consume una línea
+            case LeerZ l -> cuerpo.emitir(new LeerConsola(cuerpo.nuevoTemporal(TiposCanonicos.TEXTO)));
             case RomperZ r -> g.control().romper();
             case ContinuarZ c -> g.control().continuar();
             case LlamadaSuperConstructorZ sup -> g.llamadas().superConstructor(sup.argumentos());

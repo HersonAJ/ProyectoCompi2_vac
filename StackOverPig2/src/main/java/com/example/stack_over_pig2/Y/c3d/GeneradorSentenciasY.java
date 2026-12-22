@@ -64,7 +64,7 @@ public class GeneradorSentenciasY implements GeneradorBloque {
             case Imprimir i -> cuerpo.emitir(new ImprimirConsola(g.expresiones().generar(i.expresion()), true));
             case Romper r -> g.control().romper();
             case Continuar c -> g.control().continuar();
-            case Leer l -> { }   // 'leer()' sin destino: no hay dónde guardar el valor
+            case Leer l -> { }
             default -> throw new UnsupportedOperationException(
                     "Y C3D: sentencia aún no soportada: " + s.getClass().getSimpleName());
         }

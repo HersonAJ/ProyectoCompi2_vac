@@ -11,10 +11,6 @@ import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Llamadas a métodos y constructores. Los métodos no privados se llaman con 'callv' (llamada virtual);
- * constructores, super y métodos privados con 'call' directo, con el objeto como primer argumento.
- */
 public class GeneradorLlamadasMetodo {
 
     private final CuerpoFuncion cuerpo;

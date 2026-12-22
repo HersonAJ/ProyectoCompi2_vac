@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+// Traduce el ProgramaC3D a un unico archivo C con un solo main y funciones como etiquetas.
 public class EmisorC {
 
     private static final String STACK = "stack";
@@ -77,12 +78,13 @@ public class EmisorC {
 
     private int contadorEtiquetasAux = 1;
 
+    // Punto de entrada: recorre el programa en varias pasadas y devuelve el C completo.
     public String emitir(ProgramaC3D programa) {
         for (FuncionC3D f : programa.funciones()) funciones.put(f.nombre(), f);
         for (EstructuraC3D e : programa.estructuras()) estructuras.put(e.nombre(), e);
         for (ClaseC3D c : programa.clases()) clases.put(c.nombre(), c);
 
-        // 1. Pre-asignar ids de retorno
+        // Asigna un id de retorno a cada llamada para saber a donde volver.
         for (FuncionC3D f : programa.funciones()) {
             for (Cuarteta c : f.cuartetas()) {
                 if (c instanceof Llamada ll) {
@@ -101,7 +103,7 @@ public class EmisorC {
             }
         }
 
-        // 2. Recolectar temporales, offsets, d_<nombre>
+        // Recolecta temporales, offsets por funcion y variables locales.
         Set<String> temporales = new LinkedHashSet<>();
         for (FuncionC3D f : programa.funciones()) {
             calcularOffsetsLocales(f);
@@ -111,10 +113,10 @@ public class EmisorC {
             }
         }
 
-        // 3. Literales
+        // Reserva en el heap los literales de texto.
         reservarLiteralesTexto(programa);
 
-        // 4. Auxiliares fijos
+        // Auxiliares fijos que usan los bucles generados.
         extras.add(T_DIR);
         extras.add(T_IDX);
         extras.add(T_BASE);
@@ -129,14 +131,14 @@ public class EmisorC {
         extras.add("t_concat");
         extras.add("t_cmp");
 
-        // 5. Cabecera
+        // Cabecera del archivo C.
         out.append("#include <stdio.h>\n\n");
         out.append("float ").append(STACK).append("[100000];\n");
         out.append("float ").append(HEAP).append("[100000];\n");
         out.append("float ").append(P).append(";\n");
         out.append("float ").append(H).append(";\n");
 
-        // 6. Declarar temporales, auxiliares, d_<nombre>, literales
+        // Declaraciones globales de temporales, auxiliares, direcciones y literales.
         if (!temporales.isEmpty()) {
             out.append("float ").append(String.join(", ", temporales)).append(";\n");
         }
@@ -149,7 +151,8 @@ public class EmisorC {
         }
         out.append("\n");
 
-        // 7. Un solo main
+        // Un solo main: inicializa P y H, reserva literales, ejecuta el main de Pig,
+        // y luego define cada funcion como etiqueta dentro del mismo main.
         out.append("int main() {\n");
         out.append("    ").append(P).append(" = 0;\n");
         out.append("    ").append(H).append(" = 0;\n");
@@ -175,8 +178,7 @@ public class EmisorC {
         return out.toString();
     }
 
-    // ---------- RECOLECCION ----------
-
+    // Calcula el offset de cada variable local dentro del marco de la funcion.
     private void calcularOffsetsLocales(FuncionC3D f) {
         Map<String, Integer> offsets = new LinkedHashMap<>();
         boolean esMain = "main".equals(f.nombre());
@@ -191,6 +193,7 @@ public class EmisorC {
         offsetsLocales.put(f.nombre(), offsets);
     }
 
+    // Devuelve las variables que aparecen en una cuarteta (para offsets y d_<nombre>).
     private List<Variable> variablesDe(Cuarteta c) {
         List<Variable> res = new ArrayList<>();
         if (c instanceof AsignacionVariable a) { addVar(res, a.destino()); addVar(res, a.valor()); }
@@ -224,16 +227,19 @@ public class EmisorC {
         if (op instanceof Variable v) res.add(v);
     }
 
+    // Recolecta los temporales para declararlos todos juntos al inicio.
     private void recolectarTemporales(Cuarteta c, Set<String> temporales) {
         for (Operando op : operandosDe(c)) {
             if (op instanceof Temporal t) temporales.add(t.texto());
         }
     }
 
+    // Recolecta los d_<nombre> de cada variable (direcciones en el stack).
     private void recolectarDVariables(Cuarteta c) {
         for (Variable v : variablesDe(c)) dVariables.add("d_" + v.nombre());
     }
 
+    // Devuelve todos los operandos de una cuarteta (para recolectar temporales y literales).
     private List<Operando> operandosDe(Cuarteta c) {
         List<Operando> res = new ArrayList<>();
         if (c instanceof AsignacionVariable a) { res.add(a.destino()); res.add(a.valor()); }
@@ -263,6 +269,7 @@ public class EmisorC {
         return res;
     }
 
+    // Cada texto distinto recibe un nombre lit_tN para reservarlo en el heap.
     private void reservarLiteralesTexto(ProgramaC3D programa) {
         Set<String> textos = new LinkedHashSet<>();
         for (FuncionC3D f : programa.funciones()) {
@@ -278,8 +285,8 @@ public class EmisorC {
         for (String texto : textos) literalesTexto.put(texto, "lit_t" + n++);
     }
 
-    // ---------- FUNCIONES COMO ETIQUETAS ----------
-
+    // Emite una funcion como etiqueta dentro del main, seguida de su etiqueta de fin
+    // y del dispatch que devuelve el control a la llamada correspondiente.
     private void emitirFuncionComoEtiqueta(FuncionC3D f) {
         String etiquetaFin = f.nombre() + "_fin";
 
@@ -290,9 +297,9 @@ public class EmisorC {
         out.append("\n");
     }
 
+    // Reserva cada literal de texto en el heap y guarda su direccion en lit_tN.
     private void emitirReservaLiteralesTexto() {
         if (literalesTexto.isEmpty()) return;
-        out.append("    // --- reserva de literales de texto en el heap ---\n");
         for (Map.Entry<String, String> e : literalesTexto.entrySet()) {
             String texto = e.getKey();
             String temp = e.getValue();
@@ -304,9 +311,9 @@ public class EmisorC {
             out.append("    ").append(HEAP).append("[(int)").append(H).append("] = -1;\n");
             out.append("    ").append(H).append(" = ").append(H).append(" + 1;\n");
         }
-        out.append("    // --- fin reserva de literales ---\n");
     }
 
+    // Lee el id de retorno y salta al punto correcto segun el id.
     private void emitirDispatchRetorno(FuncionC3D f) {
         List<Integer> ids = idsDeFuncion.getOrDefault(f.nombre(), List.of());
         if (ids.isEmpty()) {
@@ -321,8 +328,7 @@ public class EmisorC {
         out.append("    goto FIN;\n");
     }
 
-    // ---------- CUARTETAS ----------
-
+    // Reparte cada cuarteta a su emisor especifico.
     private void emitirCuarteta(Cuarteta c, FuncionC3D f) {
         if (c instanceof AsignacionVariable a) emitirAsignacion(a, f);
         else if (c instanceof OperacionBinaria b) emitirBinaria(b, f);
@@ -346,11 +352,9 @@ public class EmisorC {
         else if (c instanceof ImprimirConsola imp) emitirImprimir(imp, f);
         else if (c instanceof LeerConsola leer) emitirLeer(leer, f);
         else if (c instanceof RetornoFuncion ret) emitirRetorno(ret, f);
-        else out.append("    // TODO emisor C: ").append(c.getClass().getSimpleName()).append("\n");
     }
 
-    // ---------- ASIGNACION ----------
-
+    // Asignacion a variable o temporal.
     private void emitirAsignacion(AsignacionVariable a, FuncionC3D f) {
         if (a.destino() instanceof Variable v) {
             int offset = offsetDe(v, f);
@@ -360,12 +364,10 @@ public class EmisorC {
                     .append(expr(a.valor(), f)).append(";\n");
         } else if (a.destino() instanceof Temporal t) {
             out.append("    ").append(t.texto()).append(" = ").append(expr(a.valor(), f)).append(";\n");
-        } else {
-            out.append("    // TODO asignacion a ").append(a.destino().getClass().getSimpleName()).append("\n");
         }
     }
 
-    //Asignacion
+    // Asignacion generica usada por los emisores de operaciones.
     private void emitirAsignacionA(Operando destino, String exprValor, FuncionC3D f) {
         if (destino instanceof Variable v) {
             int offset = offsetDe(v, f);
@@ -375,11 +377,8 @@ public class EmisorC {
                     .append(exprValor).append(";\n");
         } else if (destino instanceof Temporal t) {
             out.append("    ").append(t.texto()).append(" = ").append(exprValor).append(";\n");
-        } else {
-            out.append("    // TODO asignacion a ").append(destino.getClass().getSimpleName()).append("\n");
         }
     }
-    // ---------- OPERACIONES ----------
 
     private void emitirBinaria(OperacionBinaria b, FuncionC3D f) {
         String exprValor = expr(b.izquierda(), f) + " " + b.operador() + " " + expr(b.derecha(), f);
@@ -396,12 +395,10 @@ public class EmisorC {
         emitirAsignacionA(c.destino(), exprValor, f);
     }
 
-    // ---------- CONCATENAR ----------
-
+    // Concatenacion de textos con un bucle inline que recorre ambos en el heap.
     private void emitirConcatenar(Concatenar c, FuncionC3D f) {
         int n = contadorEtiquetasAux++;
         String tDest = "t_concat";
-        out.append("    // --- concatenar textos (bucle inline) ---\n");
         out.append("    ").append(tDest).append(" = ").append(H).append(";\n");
         out.append("    ").append(T_IZQ).append(" = ").append(expr(c.izquierda(), f)).append(";\n");
         out.append("  L_concat_izq_").append(n).append(":\n");
@@ -423,16 +420,13 @@ public class EmisorC {
         out.append("  L_concat_der_fin_").append(n).append(":\n");
         out.append("    ").append(HEAP).append("[(int)").append(H).append("] = -1;\n");
         out.append("    ").append(H).append(" = ").append(H).append(" + 1;\n");
-        out.append("    // --- fin concatenar ---\n");
         emitirAsignacionA(c.destino(), tDest, f);
     }
 
-    // ---------- COMPARAR TEXTO ----------
-
+    // Comparacion de textos con un bucle inline que recorre ambos en el heap.
     private void emitirCompararTexto(CompararTexto c, FuncionC3D f) {
         int n = contadorEtiquetasAux++;
         String tCmp = "t_cmp";
-        out.append("    // --- comparar textos (bucle inline) ---\n");
         out.append("    ").append(T_IZQ).append(" = ").append(expr(c.izquierda(), f)).append(";\n");
         out.append("    ").append(T_DER).append(" = ").append(expr(c.derecha(), f)).append(";\n");
         out.append("  L_cmp_").append(n).append(":\n");
@@ -449,14 +443,11 @@ public class EmisorC {
         out.append("  L_cmp_no_").append(n).append(":\n");
         out.append("    ").append(tCmp).append(" = 0;\n");
         out.append("  L_cmp_fin_").append(n).append(":\n");
-        out.append("    // --- fin comparar ---\n");
         emitirAsignacionA(c.destino(), tCmp, f);
     }
 
-    // ---------- ARREGLOS ----------
-
+    // Reserva un arreglo en el heap: primero el tamano, luego los elementos.
     private void emitirNuevoArreglo(NuevoArreglo na, FuncionC3D f) {
-        out.append("    // --- nuevo arreglo: encabezado con tamano + elementos ---\n");
         out.append("    ").append(T_DIR).append(" = ").append(H).append(";\n");
         out.append("    ").append(HEAP).append("[(int)").append(H).append("] = ").append(expr(na.tamano(), f)).append(";\n");
         out.append("    ").append(H).append(" = ").append(H).append(" + 1;\n");
@@ -483,8 +474,7 @@ public class EmisorC {
         out.append("    ").append(HEAP).append("[(int)").append(T_DIR).append("] = ").append(expr(ge.valor(), f)).append(";\n");
     }
 
-    // ---------- CAMPOS ----------
-
+    // Carga de campo: offset del campo dentro del objeto + direccion base del objeto.
     private void emitirCargaCampo(CargaCampo cc, FuncionC3D f) {
         out.append("    ").append(T_DIR).append(" = ").append(expr(cc.objeto(), f)).append(" + ").append(offsetCampo(cc.objeto().tipo(), cc.campo())).append(";\n");
         out.append("    ").append(cc.destino().texto()).append(" = ").append(HEAP).append("[(int)").append(T_DIR).append("];\n");
@@ -495,6 +485,7 @@ public class EmisorC {
         out.append("    ").append(HEAP).append("[(int)").append(T_DIR).append("] = ").append(expr(gc.valor(), f)).append(";\n");
     }
 
+    // Offset de un campo dentro de una estructura o clase (con herencia).
     private int offsetCampo(String tipo, String campo) {
         EstructuraC3D e = estructuras.get(tipo);
         if (e != null) {
@@ -537,8 +528,7 @@ public class EmisorC {
         return tam;
     }
 
-    // ---------- RESERVA DE ESTRUCTURA ----------
-
+    // Reserva el espacio de una estructura en el heap (todos los campos en cero).
     private void emitirReservaEstructura(ReservaEstructura re, FuncionC3D f) {
         EstructuraC3D e = estructuras.get(re.estructura());
         int tam = 0;
@@ -548,7 +538,6 @@ public class EmisorC {
             }
         }
         if (tam == 0) tam = 1;
-        out.append("    // --- reserva de estructura ---\n");
         out.append("    ").append(T_DIR).append(" = ").append(H).append(";\n");
         out.append("    ").append(H).append(" = ").append(H).append(" + ").append(tam).append(";\n");
         if (re.destino() instanceof Variable v) {
@@ -561,16 +550,13 @@ public class EmisorC {
         }
     }
 
-    // ---------- NUEVO OBJETO ----------
-
+    // Reserva un objeto de una clase en el heap: tamano de todos sus atributos.
     private void emitirNuevoObjeto(NuevoObjeto no, FuncionC3D f) {
         ClaseC3D clase = clases.get(no.clase());
         if (clase == null) {
-            out.append("    // TODO emisor C: NuevoObjeto clase desconocida: ").append(no.clase()).append("\n");
             return;
         }
         int tam = tamanoObjeto(clase);
-        out.append("    // --- nuevo objeto: reserva en el heap ---\n");
         out.append("    ").append(T_DIR).append(" = ").append(H).append(";\n");
         out.append("    ").append(H).append(" = ").append(H).append(" + ").append(tam).append(";\n");
         if (no.destino() instanceof Variable v) {
@@ -595,19 +581,17 @@ public class EmisorC {
         return tam;
     }
 
-    // ---------- LLAMADAS ----------
-
+    // Llamada a funcion: pasa argumentos en el marco nuevo, guarda el id de retorno
+    // y salta a la etiqueta de la funcion.
     private void emitirLlamada(Llamada ll, FuncionC3D f) {
         FuncionC3D destino = funciones.get(ll.funcion());
         if (destino == null) {
-            out.append("    // TODO llamada a funcion desconocida: ").append(ll.funcion()).append("\n");
             return;
         }
         int id = idDeLlamada.getOrDefault(ll, 0);
         String etRet = "retorno_" + ll.funcion() + "_" + id;
         int tamMarcoActual = tamanoMarco(f);
 
-        out.append("    // --- llamada a ").append(ll.funcion()).append(" ---\n");
         List<Operando> args = ll.argumentos();
         for (int i = 0; i < args.size(); i++) {
             out.append("    ").append(T_BASE).append(" = ").append(P).append(" + ").append(tamMarcoActual).append(";\n");
@@ -624,20 +608,18 @@ public class EmisorC {
             out.append("    ").append(ll.destino().texto()).append(" = ").append(STACK).append("[(int)").append(P).append("];\n");
         }
         out.append("    ").append(P).append(" = ").append(P).append(" - ").append(tamMarcoActual).append(";\n");
-        out.append("    // --- fin llamada ---\n");
     }
 
+    // Llamada a metodo: el receptor va en el marco nuevo, seguido de los argumentos.
     private void emitirLlamadaMetodo(LlamadaMetodo lm, FuncionC3D f) {
         FuncionC3D destino = funciones.get(lm.funcion());
         if (destino == null) {
-            out.append("    // TODO llamada a metodo desconocido: ").append(lm.funcion()).append("\n");
             return;
         }
         int id = idDeLlamada.getOrDefault(lm, 0);
         String etRet = "retorno_" + lm.funcion() + "_" + id;
         int tamMarcoActual = tamanoMarco(f);
 
-        out.append("    // --- llamada a metodo ").append(lm.funcion()).append(" ---\n");
         out.append("    ").append(T_BASE).append(" = ").append(P).append(" + ").append(tamMarcoActual).append(";\n");
         out.append("    ").append(T_P).append(" = ").append(T_BASE).append(" + 2;\n");
         out.append("    ").append(STACK).append("[(int)").append(T_P).append("] = ").append(expr(lm.receptor(), f)).append(";\n");
@@ -660,26 +642,22 @@ public class EmisorC {
             out.append("    ").append(lm.destino().texto()).append(" = ").append(STACK).append("[(int)").append(P).append("];\n");
         }
         out.append("    ").append(P).append(" = ").append(P).append(" - ").append(tamMarcoActual).append(";\n");
-        out.append("    // --- fin llamada ---\n");
     }
 
+    // Llamada virtual con receptor: mismo protocolo que LlamadaMetodo.
     private void emitirLlamadaConReceptor(LlamadaConReceptor lcr, FuncionC3D f) {
         FuncionC3D destino = funciones.get(lcr.metodo());
         if (destino == null) {
-            out.append("    // TODO llamada a metodo desconocido: ").append(lcr.metodo()).append("\n");
             return;
         }
         int id = idDeLlamada.getOrDefault(lcr, 0);
         String etRet = "retorno_" + lcr.metodo() + "_" + id;
         int tamMarcoActual = tamanoMarco(f);
 
-        out.append("    // --- llamada a metodo ").append(lcr.metodo()).append(" ---\n");
-        // Receptor en stack[P + 2]
         out.append("    ").append(T_BASE).append(" = ").append(P).append(" + ").append(tamMarcoActual).append(";\n");
         out.append("    ").append(T_P).append(" = ").append(T_BASE).append(" + 2;\n");
         out.append("    ").append(STACK).append("[(int)").append(T_P).append("] = ").append(expr(lcr.receptor(), f)).append(";\n");
 
-        // Argumentos adicionales en stack[P + 3], P + 4, ...
         List<Operando> args = lcr.argumentos();
         for (int i = 0; i < args.size(); i++) {
             out.append("    ").append(T_BASE).append(" = ").append(P).append(" + ").append(tamMarcoActual).append(";\n");
@@ -687,24 +665,21 @@ public class EmisorC {
             out.append("    ").append(STACK).append("[(int)").append(T_P).append("] = ").append(expr(args.get(i), f)).append(";\n");
         }
 
-        // Id de retorno
         out.append("    ").append(T_BASE).append(" = ").append(P).append(" + ").append(tamMarcoActual).append(";\n");
         out.append("    ").append(T_P).append(" = ").append(T_BASE).append(" + 1;\n");
         out.append("    ").append(STACK).append("[(int)").append(T_P).append("] = ").append(id).append(";\n");
 
-        // Cambiar P y saltar
         out.append("    ").append(P).append(" = ").append(P).append(" + ").append(tamMarcoActual).append(";\n");
         out.append("    goto ").append(lcr.metodo()).append(";\n");
         out.append("  ").append(etRet).append(":\n");
 
-        // Recoger retorno
         if (lcr.destino() != null) {
             out.append("    ").append(lcr.destino().texto()).append(" = ").append(STACK).append("[(int)").append(P).append("];\n");
         }
         out.append("    ").append(P).append(" = ").append(P).append(" - ").append(tamMarcoActual).append(";\n");
-        out.append("    // --- fin llamada ---\n");
     }
 
+    // Tamano del marco de una funcion: parametros + locales.
     private int tamanoMarco(FuncionC3D f) {
         boolean esMain = "main".equals(f.nombre());
         int base = esMain ? 0 : 2 + f.parametros().size();
@@ -714,14 +689,12 @@ public class EmisorC {
         return max;
     }
 
-    // ---------- IMPRIMIR / LEER ----------
-
+    // Imprime un valor (texto, decimal, caracter o entero), con salto de linea opcional.
     private void emitirImprimir(ImprimirConsola imp, FuncionC3D f) {
         Operando valor = imp.valor();
         String tipo = valor.tipo();
         if (TiposCanonicos.TEXTO.equals(tipo)) {
             int n = contadorEtiquetasAux++;
-            out.append("    // --- imprimir texto (bucle inline) ---\n");
             out.append("    ").append(T_CAD).append(" = ").append(expr(valor, f)).append(";\n");
             out.append("  L_imp_").append(n).append(":\n");
             out.append("    ").append(T_CAR).append(" = ").append(HEAP).append("[(int)").append(T_CAD).append("];\n");
@@ -730,7 +703,6 @@ public class EmisorC {
             out.append("    ").append(T_CAD).append(" = ").append(T_CAD).append(" + 1;\n");
             out.append("    goto L_imp_").append(n).append(";\n");
             out.append("  L_imp_fin_").append(n).append(":\n");
-            out.append("    // --- fin imprimir texto ---\n");
         } else if (TiposCanonicos.DECIMAL.equals(tipo)) {
             out.append("    printf(\"%f\", ").append(expr(valor, f)).append(");\n");
         } else if (TiposCanonicos.CARACTER.equals(tipo)) {
@@ -741,6 +713,7 @@ public class EmisorC {
         if (imp.saltoDeLinea()) out.append("    printf(\"%c\", 10);\n");
     }
 
+    // Lee de consola y guarda en una variable local.
     private void emitirLeer(LeerConsola leer, FuncionC3D f) {
         if (leer.destino() instanceof Variable v) {
             int offset = offsetDe(v, f);
@@ -755,13 +728,13 @@ public class EmisorC {
         }
     }
 
-    // ---------- SALTO CONDICIONAL / RETORNO ----------
-
+    // Salto condicional: if (izq op der) goto L<etiqueta>.
     private void emitirSaltoCondicional(SaltoCondicional sc, FuncionC3D f) {
         out.append("    if (").append(expr(sc.izquierda(), f)).append(" ").append(sc.operador()).append(" ")
                 .append(expr(sc.derecha(), f)).append(") goto L").append(sc.etiqueta()).append(";\n");
     }
 
+    // Retorno: guarda el valor en stack[P] y salta al fin de la funcion.
     private void emitirRetorno(RetornoFuncion ret, FuncionC3D f) {
         if (ret.valor() != null) {
             out.append("    ").append(STACK).append("[(int)").append(P).append("] = ")
@@ -770,8 +743,7 @@ public class EmisorC {
         out.append("    goto ").append(f.nombre()).append("_fin;\n");
     }
 
-    // ---------- HELPERS ----------
-
+    // Convierte un operando a una expresion C (literal, temporal o acceso a stack).
     private String expr(Operando op, FuncionC3D f) {
         if (op instanceof Literal lit) {
             if (TiposCanonicos.TEXTO.equals(lit.tipo())) {
@@ -797,6 +769,7 @@ public class EmisorC {
         return op.texto();
     }
 
+    // Offset de una variable local o parametro dentro del marco de la funcion.
     private int offsetDe(Variable v, FuncionC3D f) {
         boolean esMain = "main".equals(f.nombre());
         if (!esMain) {
@@ -810,6 +783,7 @@ public class EmisorC {
         return offsets.getOrDefault(v.nombre(), 0);
     }
 
+    // Tipo C equivalente para un tipo canonico.
     private String tipoC(String tipo) {
         if (tipo == null) return "float";
         return switch (tipo) {
