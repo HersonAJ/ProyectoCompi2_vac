@@ -47,19 +47,30 @@ public class EmisorC {
     private static final String P = "P";
     private static final String H = "H";
 
+    // Auxiliares con nombres fijos (declarados una vez en la cabecera)
+    private static final String T_DIR = "t_dir";
+    private static final String T_IDX = "t_idx";
+    private static final String T_BASE = "t_base";
+    private static final String T_P = "t_p";
+    private static final String T_ID = "t_id";
+    private static final String T_CAD = "t_cad";
+    private static final String T_CAR = "t_car";
+    private static final String T_IZQ = "t_izq";
+    private static final String T_DER = "t_der";
+    private static final String T_C1 = "t_c1";
+    private static final String T_C2 = "t_c2";
+
     private final StringBuilder out = new StringBuilder();
     private final Set<String> extras = new LinkedHashSet<>();
-    private int contadorAux = 0;
+    private final Set<String> dVariables = new LinkedHashSet<>();   // d_<nombre> de cada variable local
 
     private Map<String, FuncionC3D> funciones = new LinkedHashMap<>();
     private Map<String, EstructuraC3D> estructuras = new LinkedHashMap<>();
     private Map<String, String> literalesTexto = new LinkedHashMap<>();
     private Map<String, Map<String, Integer>> offsetsLocales = new LinkedHashMap<>();
 
-    // Pre-asignacion de ids de retorno: cada Llamada tiene un id unico
     private final Map<Llamada, Integer> idDeLlamada = new HashMap<>();
     private int siguienteIdRetorno = 1;
-    // ids de retorno usados por cada funcion (para el dispatch)
     private final Map<String, List<Integer>> idsDeFuncion = new LinkedHashMap<>();
 
     public String emitir(ProgramaC3D programa) {
@@ -77,36 +88,57 @@ public class EmisorC {
             }
         }
 
-        // 2. Cabecera
+        // 2. Recolectar temporales de las cuartetas, offsets y d_<nombre>
+        Set<String> temporales = new LinkedHashSet<>();
+        for (FuncionC3D f : programa.funciones()) {
+            calcularOffsetsLocales(f);
+            for (Cuarteta c : f.cuartetas()) {
+                recolectarTemporales(c, temporales);
+                recolectarDVariables(c);
+            }
+        }
+
+        // 3. Reservar literales de texto (no añadir a extras: se declaran en su bloque)
+        reservarLiteralesTexto(programa);
+
+        // 4. Declarar auxiliares fijos (si se usan) y d_<nombre>
+        // Los auxiliares fijos se declaran siempre (es más simple y no hace daño)
+        extras.add(T_DIR);
+        extras.add(T_IDX);
+        extras.add(T_BASE);
+        extras.add(T_P);
+        extras.add(T_ID);
+        extras.add(T_CAD);
+        extras.add(T_CAR);
+        extras.add(T_IZQ);
+        extras.add(T_DER);
+        extras.add(T_C1);
+        extras.add(T_C2);
+
+        // 5. Cabecera
         out.append("#include <stdio.h>\n\n");
         out.append("float ").append(STACK).append("[100000];\n");
         out.append("float ").append(HEAP).append("[100000];\n");
         out.append("float ").append(P).append(";\n");
         out.append("float ").append(H).append(";\n");
 
-        // 3. Recolectar temporales de las cuartetas y calcular offsets
-        Set<String> temporales = new LinkedHashSet<>();
-        for (FuncionC3D f : programa.funciones()) {
-            calcularOffsetsLocales(f);
-            for (Cuarteta c : f.cuartetas()) recolectarTemporales(c, temporales);
-        }
-
-        // 4. Reservar literales de texto
-        reservarLiteralesTexto(programa);
-
-        // 5. Declarar temporales, auxiliares y literales
+        // 6. Declarar temporales
         if (!temporales.isEmpty()) {
             out.append("float ").append(String.join(", ", temporales)).append(";\n");
         }
-        if (!extras.isEmpty()) {
-            out.append("float ").append(String.join(", ", extras)).append(";\n");
+        // 7. Declarar auxiliares fijos
+        out.append("float ").append(String.join(", ", extras)).append(";\n");
+        // 8. Declarar d_<nombre>
+        if (!dVariables.isEmpty()) {
+            out.append("float ").append(String.join(", ", dVariables)).append(";\n");
         }
+        // 9. Declarar literales de texto
         if (!literalesTexto.isEmpty()) {
             out.append("float ").append(String.join(", ", literalesTexto.values())).append(";\n");
         }
         out.append("\n");
 
-        // 6. Emitir cada funcion
+        // 10. Emitir cada funcion
         for (FuncionC3D f : programa.funciones()) {
             emitirFuncion(f);
         }
@@ -114,7 +146,7 @@ public class EmisorC {
         return out.toString();
     }
 
-    // ---------- OFFSETS ----------
+    // ---------- RECOLECCION ----------
 
     private void calcularOffsetsLocales(FuncionC3D f) {
         Map<String, Integer> offsets = new LinkedHashMap<>();
@@ -157,11 +189,15 @@ public class EmisorC {
         if (op instanceof Variable v) res.add(v);
     }
 
-    // ---------- TEMPORALES ----------
-
     private void recolectarTemporales(Cuarteta c, Set<String> temporales) {
         for (Operando op : operandosDe(c)) {
             if (op instanceof Temporal t) temporales.add(t.texto());
+        }
+    }
+
+    private void recolectarDVariables(Cuarteta c) {
+        for (Variable v : variablesDe(c)) {
+            dVariables.add("d_" + v.nombre());
         }
     }
 
@@ -188,8 +224,6 @@ public class EmisorC {
         return res;
     }
 
-    // ---------- LITERALES DE TEXTO ----------
-
     private void reservarLiteralesTexto(ProgramaC3D programa) {
         Set<String> textos = new LinkedHashSet<>();
         for (FuncionC3D f : programa.funciones()) {
@@ -203,9 +237,7 @@ public class EmisorC {
         }
         int n = 0;
         for (String texto : textos) {
-            String temporal = "lit_t" + n++;
-            literalesTexto.put(texto, temporal);
-            extras.add(temporal);
+            literalesTexto.put(texto, "lit_t" + n++);
         }
     }
 
@@ -252,11 +284,9 @@ public class EmisorC {
     private void emitirDispatchRetorno(FuncionC3D f) {
         List<Integer> ids = idsDeFuncion.getOrDefault(f.nombre(), List.of());
         if (ids.isEmpty()) return;
-        String tId = "t_id";
-        extras.add(tId);
-        out.append("    ").append(tId).append(" = ").append(STACK).append("[(int)(").append(P).append(" + 1)];\n");
+        out.append("    ").append(T_ID).append(" = ").append(STACK).append("[(int)(").append(P).append(" + 1)];\n");
         for (int id : ids) {
-            out.append("    if (").append(tId).append(" == ").append(id).append(") goto retorno_")
+            out.append("    if (").append(T_ID).append(" == ").append(id).append(") goto retorno_")
                     .append(f.nombre()).append("_").append(id).append(";\n");
         }
         out.append("    goto FIN;\n");
@@ -294,7 +324,6 @@ public class EmisorC {
         if (a.destino() instanceof Variable v) {
             int offset = offsetDe(v, f);
             String d = "d_" + v.nombre();
-            extras.add(d);
             out.append("    ").append(d).append(" = ").append(P).append(" + ").append(offset).append(";\n");
             out.append("    ").append(STACK).append("[(int)").append(d).append("] = ")
                     .append(expr(a.valor(), f)).append(";\n");
@@ -327,33 +356,27 @@ public class EmisorC {
     // ---------- CONCATENAR ----------
 
     private void emitirConcatenar(Concatenar c, FuncionC3D f) {
-        int n = contadorAux++;
         String tDest = c.destino().texto();
-        String tIzq = "t_izq_" + n;
-        String tDer = "t_der_" + n;
-        String tCar = "t_car_" + n;
-        extras.add(tIzq); extras.add(tDer); extras.add(tCar);
-
         out.append("    // --- concatenar textos (bucle inline) ---\n");
         out.append("    ").append(tDest).append(" = ").append(H).append(";\n");
-        out.append("    ").append(tIzq).append(" = ").append(expr(c.izquierda(), f)).append(";\n");
-        out.append("  L_concat_izq_").append(n).append(":\n");
-        out.append("    ").append(tCar).append(" = ").append(HEAP).append("[(int)").append(tIzq).append("];\n");
-        out.append("    if (").append(tCar).append(" == -1) goto L_concat_izq_fin_").append(n).append(";\n");
-        out.append("    ").append(HEAP).append("[(int)").append(H).append("] = ").append(tCar).append(";\n");
+        out.append("    ").append(T_IZQ).append(" = ").append(expr(c.izquierda(), f)).append(";\n");
+        out.append("  L_concat_izq:\n");
+        out.append("    ").append(T_CAR).append(" = ").append(HEAP).append("[(int)").append(T_IZQ).append("];\n");
+        out.append("    if (").append(T_CAR).append(" == -1) goto L_concat_izq_fin;\n");
+        out.append("    ").append(HEAP).append("[(int)").append(H).append("] = ").append(T_CAR).append(";\n");
         out.append("    ").append(H).append(" = ").append(H).append(" + 1;\n");
-        out.append("    ").append(tIzq).append(" = ").append(tIzq).append(" + 1;\n");
-        out.append("    goto L_concat_izq_").append(n).append(";\n");
-        out.append("  L_concat_izq_fin_").append(n).append(":\n");
-        out.append("    ").append(tDer).append(" = ").append(expr(c.derecha(), f)).append(";\n");
-        out.append("  L_concat_der_").append(n).append(":\n");
-        out.append("    ").append(tCar).append(" = ").append(HEAP).append("[(int)").append(tDer).append("];\n");
-        out.append("    if (").append(tCar).append(" == -1) goto L_concat_der_fin_").append(n).append(";\n");
-        out.append("    ").append(HEAP).append("[(int)").append(H).append("] = ").append(tCar).append(";\n");
+        out.append("    ").append(T_IZQ).append(" = ").append(T_IZQ).append(" + 1;\n");
+        out.append("    goto L_concat_izq;\n");
+        out.append("  L_concat_izq_fin:\n");
+        out.append("    ").append(T_DER).append(" = ").append(expr(c.derecha(), f)).append(";\n");
+        out.append("  L_concat_der:\n");
+        out.append("    ").append(T_CAR).append(" = ").append(HEAP).append("[(int)").append(T_DER).append("];\n");
+        out.append("    if (").append(T_CAR).append(" == -1) goto L_concat_der_fin;\n");
+        out.append("    ").append(HEAP).append("[(int)").append(H).append("] = ").append(T_CAR).append(";\n");
         out.append("    ").append(H).append(" = ").append(H).append(" + 1;\n");
-        out.append("    ").append(tDer).append(" = ").append(tDer).append(" + 1;\n");
-        out.append("    goto L_concat_der_").append(n).append(";\n");
-        out.append("  L_concat_der_fin_").append(n).append(":\n");
+        out.append("    ").append(T_DER).append(" = ").append(T_DER).append(" + 1;\n");
+        out.append("    goto L_concat_der;\n");
+        out.append("  L_concat_der_fin:\n");
         out.append("    ").append(HEAP).append("[(int)").append(H).append("] = -1;\n");
         out.append("    ").append(H).append(" = ").append(H).append(" + 1;\n");
         out.append("    // --- fin concatenar ---\n");
@@ -362,78 +385,67 @@ public class EmisorC {
     // ---------- COMPARAR TEXTO ----------
 
     private void emitirCompararTexto(CompararTexto c, FuncionC3D f) {
-        int n = contadorAux++;
-        String tIzq = "t_izq_" + n;
-        String tDer = "t_der_" + n;
-        String tC1 = "t_c1_" + n;
-        String tC2 = "t_c2_" + n;
-        extras.add(tIzq); extras.add(tDer); extras.add(tC1); extras.add(tC2);
-
         out.append("    // --- comparar textos (bucle inline) ---\n");
-        out.append("    ").append(tIzq).append(" = ").append(expr(c.izquierda(), f)).append(";\n");
-        out.append("    ").append(tDer).append(" = ").append(expr(c.derecha(), f)).append(";\n");
-        out.append("  L_cmp_").append(n).append(":\n");
-        out.append("    ").append(tC1).append(" = ").append(HEAP).append("[(int)").append(tIzq).append("];\n");
-        out.append("    ").append(tC2).append(" = ").append(HEAP).append("[(int)").append(tDer).append("];\n");
-        out.append("    if (").append(tC1).append(" != ").append(tC2).append(") goto L_cmp_no_").append(n).append(";\n");
-        out.append("    if (").append(tC1).append(" == -1) goto L_cmp_si_").append(n).append(";\n");
-        out.append("    ").append(tIzq).append(" = ").append(tIzq).append(" + 1;\n");
-        out.append("    ").append(tDer).append(" = ").append(tDer).append(" + 1;\n");
-        out.append("    goto L_cmp_").append(n).append(";\n");
-        out.append("  L_cmp_si_").append(n).append(":\n");
+        out.append("    ").append(T_IZQ).append(" = ").append(expr(c.izquierda(), f)).append(";\n");
+        out.append("    ").append(T_DER).append(" = ").append(expr(c.derecha(), f)).append(";\n");
+        out.append("  L_cmp:\n");
+        out.append("    ").append(T_C1).append(" = ").append(HEAP).append("[(int)").append(T_IZQ).append("];\n");
+        out.append("    ").append(T_C2).append(" = ").append(HEAP).append("[(int)").append(T_DER).append("];\n");
+        out.append("    if (").append(T_C1).append(" != ").append(T_C2).append(") goto L_cmp_no;\n");
+        out.append("    if (").append(T_C1).append(" == -1) goto L_cmp_si;\n");
+        out.append("    ").append(T_IZQ).append(" = ").append(T_IZQ).append(" + 1;\n");
+        out.append("    ").append(T_DER).append(" = ").append(T_DER).append(" + 1;\n");
+        out.append("    goto L_cmp;\n");
+        out.append("  L_cmp_si:\n");
         out.append("    ").append(c.destino().texto()).append(" = 1;\n");
-        out.append("    goto L_cmp_fin_").append(n).append(";\n");
-        out.append("  L_cmp_no_").append(n).append(":\n");
+        out.append("    goto L_cmp_fin;\n");
+        out.append("  L_cmp_no:\n");
         out.append("    ").append(c.destino().texto()).append(" = 0;\n");
-        out.append("  L_cmp_fin_").append(n).append(":\n");
+        out.append("  L_cmp_fin:\n");
         out.append("    // --- fin comparar ---\n");
     }
 
     // ---------- ARREGLOS ----------
 
     private void emitirNuevoArreglo(NuevoArreglo na, FuncionC3D f) {
-        String tDir = "t_dir";
-        extras.add(tDir);
         out.append("    // --- nuevo arreglo: encabezado con tamano + elementos ---\n");
-        out.append("    ").append(tDir).append(" = ").append(H).append(";\n");
+        out.append("    ").append(T_DIR).append(" = ").append(H).append(";\n");
         out.append("    ").append(HEAP).append("[(int)").append(H).append("] = ").append(expr(na.tamano(), f)).append(";\n");
         out.append("    ").append(H).append(" = ").append(H).append(" + 1;\n");
-        out.append("    ").append(na.destino().texto()).append(" = ").append(tDir).append(";\n");
+        // Guardar destino en stack si es Variable, o asignar directo si es Temporal
+        if (na.destino() instanceof Variable v) {
+            int offset = offsetDe(v, f);
+            String d = "d_" + v.nombre();
+            out.append("    ").append(d).append(" = ").append(P).append(" + ").append(offset).append(";\n");
+            out.append("    ").append(STACK).append("[(int)").append(d).append("] = ").append(T_DIR).append(";\n");
+        } else {
+            out.append("    ").append(na.destino().texto()).append(" = ").append(T_DIR).append(";\n");
+        }
         out.append("    ").append(H).append(" = ").append(H).append(" + ").append(expr(na.tamano(), f)).append(";\n");
     }
 
     private void emitirCargaElemento(CargaElemento ce, FuncionC3D f) {
-        String tIdx = "t_idx";
-        String tDir = "t_dir";
-        extras.add(tIdx); extras.add(tDir);
-        out.append("    ").append(tIdx).append(" = ").append(expr(ce.indice(), f)).append(";\n");
-        out.append("    ").append(tDir).append(" = ").append(expr(ce.arreglo(), f)).append(" + 1 + ").append(tIdx).append(";\n");
-        out.append("    ").append(ce.destino().texto()).append(" = ").append(HEAP).append("[(int)").append(tDir).append("];\n");
+        out.append("    ").append(T_IDX).append(" = ").append(expr(ce.indice(), f)).append(";\n");
+        out.append("    ").append(T_DIR).append(" = ").append(expr(ce.arreglo(), f)).append(" + 1 + ").append(T_IDX).append(";\n");
+        out.append("    ").append(ce.destino().texto()).append(" = ").append(HEAP).append("[(int)").append(T_DIR).append("];\n");
     }
 
     private void emitirGuardaElemento(GuardaElemento ge, FuncionC3D f) {
-        String tIdx = "t_idx";
-        String tDir = "t_dir";
-        extras.add(tIdx); extras.add(tDir);
-        out.append("    ").append(tIdx).append(" = ").append(expr(ge.indice(), f)).append(";\n");
-        out.append("    ").append(tDir).append(" = ").append(expr(ge.arreglo(), f)).append(" + 1 + ").append(tIdx).append(";\n");
-        out.append("    ").append(HEAP).append("[(int)").append(tDir).append("] = ").append(expr(ge.valor(), f)).append(";\n");
+        out.append("    ").append(T_IDX).append(" = ").append(expr(ge.indice(), f)).append(";\n");
+        out.append("    ").append(T_DIR).append(" = ").append(expr(ge.arreglo(), f)).append(" + 1 + ").append(T_IDX).append(";\n");
+        out.append("    ").append(HEAP).append("[(int)").append(T_DIR).append("] = ").append(expr(ge.valor(), f)).append(";\n");
     }
 
     // ---------- CAMPOS ----------
 
     private void emitirCargaCampo(CargaCampo cc, FuncionC3D f) {
-        String tDir = "t_dir";
-        extras.add(tDir);
-        out.append("    ").append(tDir).append(" = ").append(expr(cc.objeto(), f)).append(" + ").append(offsetCampo(cc.objeto().tipo(), cc.campo())).append(";\n");
-        out.append("    ").append(cc.destino().texto()).append(" = ").append(HEAP).append("[(int)").append(tDir).append("];\n");
+        out.append("    ").append(T_DIR).append(" = ").append(expr(cc.objeto(), f)).append(" + ").append(offsetCampo(cc.objeto().tipo(), cc.campo())).append(";\n");
+        out.append("    ").append(cc.destino().texto()).append(" = ").append(HEAP).append("[(int)").append(T_DIR).append("];\n");
     }
 
     private void emitirGuardaCampo(GuardaCampo gc, FuncionC3D f) {
-        String tDir = "t_dir";
-        extras.add(tDir);
-        out.append("    ").append(tDir).append(" = ").append(expr(gc.objeto(), f)).append(" + ").append(offsetCampo(gc.objeto().tipo(), gc.campo())).append(";\n");
-        out.append("    ").append(HEAP).append("[(int)").append(tDir).append("] = ").append(expr(gc.valor(), f)).append(";\n");
+        out.append("    ").append(T_DIR).append(" = ").append(expr(gc.objeto(), f)).append(" + ").append(offsetCampo(gc.objeto().tipo(), gc.campo())).append(";\n");
+        out.append("    ").append(HEAP).append("[(int)").append(T_DIR).append("] = ").append(expr(gc.valor(), f)).append(";\n");
     }
 
     private int offsetCampo(String tipo, String campo) {
@@ -450,8 +462,6 @@ public class EmisorC {
     // ---------- RESERVA DE ESTRUCTURA ----------
 
     private void emitirReservaEstructura(ReservaEstructura re, FuncionC3D f) {
-        String tDir = "t_dir";
-        extras.add(tDir);
         EstructuraC3D e = estructuras.get(re.estructura());
         int tam = 0;
         if (e != null) {
@@ -461,15 +471,21 @@ public class EmisorC {
         }
         if (tam == 0) tam = 1;
         out.append("    // --- reserva de estructura ---\n");
-        out.append("    ").append(tDir).append(" = ").append(H).append(";\n");
+        out.append("    ").append(T_DIR).append(" = ").append(H).append(";\n");
         out.append("    ").append(H).append(" = ").append(H).append(" + ").append(tam).append(";\n");
-        out.append("    ").append(re.destino().texto()).append(" = ").append(tDir).append(";\n");
+        if (re.destino() instanceof Variable v) {
+            int offset = offsetDe(v, f);
+            String d = "d_" + v.nombre();
+            out.append("    ").append(d).append(" = ").append(P).append(" + ").append(offset).append(";\n");
+            out.append("    ").append(STACK).append("[(int)").append(d).append("] = ").append(T_DIR).append(";\n");
+        } else {
+            out.append("    ").append(re.destino().texto()).append(" = ").append(T_DIR).append(";\n");
+        }
     }
 
     // ---------- NUEVO OBJETO (TODO) ----------
 
     private void emitirNuevoObjeto(NuevoObjeto no, FuncionC3D f) {
-        // TODO: reservar en el heap el tamano del objeto (atributos de la clase y sus ancestros)
         out.append("    // TODO emisor C: NuevoObjeto ").append(no.clase()).append("\n");
     }
 
@@ -483,23 +499,18 @@ public class EmisorC {
         }
         int id = idDeLlamada.getOrDefault(ll, 0);
         String etRet = "retorno_" + ll.funcion() + "_" + id;
-        int tamMarcoDestino = tamanoMarco(destino);
         int tamMarcoActual = tamanoMarco(f);
-
-        String tBase = "t_base";
-        String tP = "t_p";
-        extras.add(tBase); extras.add(tP);
 
         out.append("    // --- llamada a ").append(ll.funcion()).append(" ---\n");
         List<Operando> args = ll.argumentos();
         for (int i = 0; i < args.size(); i++) {
-            out.append("    ").append(tBase).append(" = ").append(P).append(" + ").append(tamMarcoActual).append(";\n");
-            out.append("    ").append(tP).append(" = ").append(tBase).append(" + ").append(2 + i).append(";\n");
-            out.append("    ").append(STACK).append("[(int)").append(tP).append("] = ").append(expr(args.get(i), f)).append(";\n");
+            out.append("    ").append(T_BASE).append(" = ").append(P).append(" + ").append(tamMarcoActual).append(";\n");
+            out.append("    ").append(T_P).append(" = ").append(T_BASE).append(" + ").append(2 + i).append(";\n");
+            out.append("    ").append(STACK).append("[(int)").append(T_P).append("] = ").append(expr(args.get(i), f)).append(";\n");
         }
-        out.append("    ").append(tBase).append(" = ").append(P).append(" + ").append(tamMarcoActual).append(";\n");
-        out.append("    ").append(tP).append(" = ").append(tBase).append(" + 1;\n");
-        out.append("    ").append(STACK).append("[(int)").append(tP).append("] = ").append(id).append(";\n");
+        out.append("    ").append(T_BASE).append(" = ").append(P).append(" + ").append(tamMarcoActual).append(";\n");
+        out.append("    ").append(T_P).append(" = ").append(T_BASE).append(" + 1;\n");
+        out.append("    ").append(STACK).append("[(int)").append(T_P).append("] = ").append(id).append(";\n");
         out.append("    ").append(P).append(" = ").append(P).append(" + ").append(tamMarcoActual).append(";\n");
         out.append("    goto ").append(ll.funcion()).append(";\n");
         out.append("  ").append(etRet).append(":\n");
@@ -525,19 +536,15 @@ public class EmisorC {
         Operando valor = imp.valor();
         String tipo = valor.tipo();
         if (TiposCanonicos.TEXTO.equals(tipo)) {
-            int n = contadorAux++;
-            String tCad = "t_cad_" + n;
-            String tCar = "t_car_" + n;
-            extras.add(tCad); extras.add(tCar);
             out.append("    // --- imprimir texto (bucle inline) ---\n");
-            out.append("    ").append(tCad).append(" = ").append(expr(valor, f)).append(";\n");
-            out.append("  L_imp_").append(n).append(":\n");
-            out.append("    ").append(tCar).append(" = ").append(HEAP).append("[(int)").append(tCad).append("];\n");
-            out.append("    if (").append(tCar).append(" == -1) goto L_imp_fin_").append(n).append(";\n");
-            out.append("    printf(\"%c\", (char)").append(tCar).append(");\n");
-            out.append("    ").append(tCad).append(" = ").append(tCad).append(" + 1;\n");
-            out.append("    goto L_imp_").append(n).append(";\n");
-            out.append("  L_imp_fin_").append(n).append(":\n");
+            out.append("    ").append(T_CAD).append(" = ").append(expr(valor, f)).append(";\n");
+            out.append("  L_imp:\n");
+            out.append("    ").append(T_CAR).append(" = ").append(HEAP).append("[(int)").append(T_CAD).append("];\n");
+            out.append("    if (").append(T_CAR).append(" == -1) goto L_imp_fin;\n");
+            out.append("    printf(\"%c\", (char)").append(T_CAR).append(");\n");
+            out.append("    ").append(T_CAD).append(" = ").append(T_CAD).append(" + 1;\n");
+            out.append("    goto L_imp;\n");
+            out.append("  L_imp_fin:\n");
             out.append("    // --- fin imprimir texto ---\n");
         } else if (TiposCanonicos.DECIMAL.equals(tipo)) {
             out.append("    printf(\"%f\", ").append(expr(valor, f)).append(");\n");
@@ -552,15 +559,13 @@ public class EmisorC {
     private void emitirLeer(LeerConsola leer, FuncionC3D f) {
         if (leer.destino() instanceof Variable v) {
             int offset = offsetDe(v, f);
-            String tDir = "t_dir";
-            extras.add(tDir);
-            out.append("    ").append(tDir).append(" = ").append(P).append(" + ").append(offset).append(";\n");
+            out.append("    ").append(T_DIR).append(" = ").append(P).append(" + ").append(offset).append(";\n");
             if (TiposCanonicos.DECIMAL.equals(v.tipo())) {
-                out.append("    scanf(\"%f\", &").append(STACK).append("[(int)").append(tDir).append("]);\n");
+                out.append("    scanf(\"%f\", &").append(STACK).append("[(int)").append(T_DIR).append("]);\n");
             } else if (TiposCanonicos.CARACTER.equals(v.tipo())) {
-                out.append("    scanf(\"%c\", &").append(STACK).append("[(int)").append(tDir).append("]);\n");
+                out.append("    scanf(\"%c\", &").append(STACK).append("[(int)").append(T_DIR).append("]);\n");
             } else {
-                out.append("    scanf(\"%d\", &").append(STACK).append("[(int)").append(tDir).append("]);\n");
+                out.append("    scanf(\"%d\", &").append(STACK).append("[(int)").append(T_DIR).append("]);\n");
             }
         }
     }
@@ -608,7 +613,6 @@ public class EmisorC {
     }
 
     private int offsetDe(Variable v, FuncionC3D f) {
-        // Si es parametro, su offset es 2 + indice del parametro
         boolean esMain = "main".equals(f.nombre());
         if (!esMain) {
             for (int i = 0; i < f.parametros().size(); i++) {
