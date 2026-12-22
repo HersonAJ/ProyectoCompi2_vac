@@ -42,7 +42,7 @@ public class ResolvedorLugares {
         String clase = cuerpo.claseActual();
         if (clase != null) {
             var campo = campos.buscar(clase, id.nombre());
-            if (campo.isPresent()) return new LugarCampo(expresiones.variable("this"), id.nombre(), campo.get().tipo());
+            if (campo.isPresent()) return new LugarCampo(expresiones.variable("esto"), id.nombre(), campo.get().tipo());
         }
         throw new IllegalStateException("C3D: la variable '" + id.nombre() + "' no está declarada en esta función");
     }

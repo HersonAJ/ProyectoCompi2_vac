@@ -57,8 +57,8 @@ public class GeneradorClaseZ {
         GeneradorSentenciasZ sentencias = new GeneradorSentenciasZ(cuerpo, g);
 
         List<ParametroC3D> parametros = new ArrayList<>();
-        Variable esto = cuerpo.nombres().declarar("this", clase.nombre());
-        parametros.add(new ParametroC3D("this", clase.nombre()));
+        Variable esto = cuerpo.nombres().declarar("esto", clase.nombre());
+        parametros.add(new ParametroC3D("esto", clase.nombre()));
         for (NodoParametroZ p : parametrosFuente) {
             String tipo = TiposCanonicos.canonico(p.tipo());
             Variable v = cuerpo.nombres().declarar(p.nombre(), tipo);
