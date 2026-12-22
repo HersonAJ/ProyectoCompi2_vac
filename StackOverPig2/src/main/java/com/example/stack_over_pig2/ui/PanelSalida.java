@@ -30,6 +30,7 @@ public class PanelSalida extends TabPane {
 
     private final TextArea txtConsola;
     private final TextArea txtRiscV;
+    private final PanelCodigoC panelCodigoC;
     private final TableView<FilaError> tablaErrores;
     private final ObservableList<FilaError> modeloErrores = FXCollections.observableArrayList();
     private final PanelTablaSimbolos panelTabla;
@@ -48,17 +49,21 @@ public class PanelSalida extends TabPane {
         // 3. Código RISC-V
         txtRiscV = crearAreaTerminal();
 
-        // 4. Tablas
+        // 4. Código C
+        panelCodigoC = new PanelCodigoC();
+
+        // 5. Tablas
         panelTabla = new PanelTablaSimbolos();
         panelTipos = new PanelTablaTipos();
 
-        //5. cuartetas
+        // 6. Cuartetas
         panelCuartetas = new PanelTablaCuartetas();
 
         getTabs().addAll(
                 new Tab("Consola", txtConsola),
                 new Tab("Errores", tablaErrores),
                 new Tab("Código RISC-V", txtRiscV),
+                new Tab("Código C", panelCodigoC),
                 new Tab("Tabla de Símbolos", panelTabla),
                 new Tab("Tabla de Tipos", panelTipos),
                 new Tab("Cuartetas", panelCuartetas)
@@ -192,6 +197,7 @@ public class PanelSalida extends TabPane {
     public void limpiarTodo() {
         txtConsola.clear();
         txtRiscV.clear();
+        panelCodigoC.limpiar();
         modeloErrores.clear();
         panelTabla.limpiar();
         panelTipos.limpiar();
@@ -201,6 +207,7 @@ public class PanelSalida extends TabPane {
     public void limpiarConsola() { txtConsola.clear(); }
     public void limpiarErrores() { modeloErrores.clear(); }
     public void limpiarCuartetas() { txtRiscV.clear(); }
+    public void limpiarCodigoC() { panelCodigoC.limpiar(); }
 
     public void imprimirConsola(String mensaje) {
         txtConsola.appendText(mensaje + "\n");
@@ -220,6 +227,11 @@ public class PanelSalida extends TabPane {
         txtRiscV.setText(codigo);
     }
 
+    public void mostrarCodigoC(String codigo) {
+        panelCodigoC.setCodigo(codigo);
+        getSelectionModel().select(3);
+    }
+
     public void enfocarErrores() {
         if (!modeloErrores.isEmpty()) {
             getSelectionModel().select(1);
@@ -231,15 +243,19 @@ public class PanelSalida extends TabPane {
     }
 
     public void seleccionarTabCuartetas() {
-        getSelectionModel().select(5);
+        getSelectionModel().select(6);
     }
 
     public void seleccionarTabTablaSimbolos() {
-        getSelectionModel().select(3);
+        getSelectionModel().select(4);
     }
 
     public void seleccionarTabTablaTipos() {
-        getSelectionModel().select(4);
+        getSelectionModel().select(5);
+    }
+
+    public void seleccionarTabCodigoC() {
+        getSelectionModel().select(3);
     }
 
     public void mostrarTablaSimbolos(List<EntradaSimbolo> entradas) {
@@ -254,8 +270,6 @@ public class PanelSalida extends TabPane {
 
     public void mostrarCuartetas(ProgramaC3D programa) {
         panelCuartetas.setPrograma(programa);
-        getSelectionModel().select(5);
+        getSelectionModel().select(6);
     }
-
-
 }

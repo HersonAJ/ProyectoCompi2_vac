@@ -369,6 +369,9 @@ public class VentanaPrincipal {
         if (resultado.getProgramaC3D() != null) {
             panelSalida.mostrarCuartetas(resultado.getProgramaC3D());
         }
+        if (resultado.getCodigoC() != null) {
+            panelSalida.mostrarCodigoC(resultado.getCodigoC());
+        }
 
         if (resultado.isExitoso()) {
             panelSalida.imprimirConsola("Análisis exitoso. Sin errores.");
