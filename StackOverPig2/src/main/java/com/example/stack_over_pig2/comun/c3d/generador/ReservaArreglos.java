@@ -14,7 +14,6 @@ import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
 
 import java.util.List;
 
-/** Arreglos de varias dimensiones: un ciclo reserva cada fila. Una dimensión sin tamaño (null) y las siguientes no se reservan. */
 public final class ReservaArreglos {
 
     private ReservaArreglos() { }

@@ -13,10 +13,6 @@ import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
 
 import java.util.List;
 
-/**
- * elegir / switch: primero todas las comparaciones, luego los cuerpos en orden.
- * Un caso sin 'romper' sigue al caso siguiente, igual que en C y Java.
- */
 public class GeneradorSwitch {
 
     public record Caso(NodoExprComun valor, List<NodoSentenciaComun> cuerpo) { }
@@ -34,7 +30,6 @@ public class GeneradorSwitch {
 
     public void conectar(GeneradorBloque bloques) { this.bloques = bloques; }
 
-    /** 'porDefecto' puede ser null. */
     public void generar(NodoExprComun expresion, List<Caso> casos, List<NodoSentenciaComun> porDefecto) {
         Operando seleccion = expresiones.generar(expresion);
         int fin = cuerpo.nuevaEtiqueta();

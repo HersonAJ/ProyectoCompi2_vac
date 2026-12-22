@@ -11,10 +11,8 @@ import com.example.stack_over_pig2.comun.c3d.operandos.Temporal;
 import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
 import com.example.stack_over_pig2.comun.expr.Binaria;
 
-/**
- * Saltos condicionales, cortocircuito de && y ||, y el valor booleano de una condición.
- * Los demás generadores llaman aquí en lugar de emitir SaltosCondicionales a mano.
- */
+//Saltos condicionales, cortocircuito de && y ||, y el valor booleano de una condición.
+
 public class GeneradorCondiciones {
 
     private static final Literal VERDADERO = new Literal(true, TiposCanonicos.BOOLEANO);
@@ -28,20 +26,19 @@ public class GeneradorCondiciones {
         this.expresiones = expresiones;
     }
 
-    // ---------- Saltos ----------
+    //Saltos
 
-    /** Salta a 'etiqueta' si la condición es falsa. */
+    // Salta a 'etiqueta' si la condición es falsa.
     public void saltarSiFalso(NodoExprComun condicion, int etiqueta) {
         saltarSi(condicion, etiqueta, false);
     }
 
-    /** Salta a 'etiqueta' si la condición es verdadera. */
+    // Salta a 'etiqueta' si la condición es verdadera
     public void saltarSiVerdadero(NodoExprComun condicion, int etiqueta) {
         saltarSi(condicion, etiqueta, true);
     }
 
     private void saltarSi(NodoExprComun condicion, int etiqueta, boolean cuandoEsVerdadero) {
-        // Cortocircuito: si es un && o ||, se generan los saltos internos sin evaluar el resto
         if (condicion instanceof Binaria b && (b.operador().equals("&&") || b.operador().equals("||"))) {
             saltarLogico(b, etiqueta, cuandoEsVerdadero);
             return;
@@ -55,27 +52,22 @@ public class GeneradorCondiciones {
         }
     }
 
-    /** 'a && b' salta si... se decide según 'cuandoEsVerdadero'. Cortocircuito real. */
     private void saltarLogico(Binaria b, int etiqueta, boolean cuandoEsVerdadero) {
         if (b.operador().equals("&&")) {
             if (cuandoEsVerdadero) {
-                // saltar si a && b es verdadero: si a es falso, no saltar; si a es verdadero, mirar b
                 int noSaltar = cuerpo.nuevaEtiqueta();
                 saltarSiFalso(b.izquierda(), noSaltar);
                 saltarSiVerdadero(b.derecha(), etiqueta);
                 cuerpo.emitir(new Etiqueta(noSaltar));
             } else {
-                // saltar si a && b es falso: si a es falso, saltar; si a es verdadero, mirar b
                 saltarSiFalso(b.izquierda(), etiqueta);
                 saltarSiFalso(b.derecha(), etiqueta);
             }
         } else { // "||"
             if (cuandoEsVerdadero) {
-                // saltar si a || b es verdadero: si a es verdadero, saltar; si a es falso, mirar b
                 saltarSiVerdadero(b.izquierda(), etiqueta);
                 saltarSiVerdadero(b.derecha(), etiqueta);
             } else {
-                // saltar si a || b es falso: si a es verdadero, no saltar; si a es falso, mirar b
                 int noSaltar = cuerpo.nuevaEtiqueta();
                 saltarSiVerdadero(b.izquierda(), noSaltar);
                 saltarSiFalso(b.derecha(), etiqueta);
@@ -84,9 +76,8 @@ public class GeneradorCondiciones {
         }
     }
 
-    // ---------- Valor booleano ----------
+    // Valor booleano
 
-    /** Devuelve un operando (temporal) con el valor booleano de la condición. */
     public Operando valorLogico(NodoExprComun condicion) {
         Temporal resultado = cuerpo.nuevoTemporal(TiposCanonicos.BOOLEANO);
         int fin = cuerpo.nuevaEtiqueta();

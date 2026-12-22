@@ -12,7 +12,6 @@ import com.example.stack_over_pig2.comun.c3d.operandos.Operando;
 import com.example.stack_over_pig2.comun.c3d.operandos.Temporal;
 import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
 
-/** Copia 'tamano' elementos de un arreglo a otro con un ciclo. */
 public final class CopiadorArreglos {
 
     private CopiadorArreglos() { }

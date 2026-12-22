@@ -4,7 +4,7 @@ import com.example.stack_over_pig2.comun.c3d.programa.EstructuraC3D;
 
 import java.util.Optional;
 
-/** Qué campos tiene una estructura o clase y de qué tipo (con "[]" si es arreglo). */
+// Qué campos tiene una estructura o clase y de qué tipo (con "[]" si es arreglo).
 public interface ResolvedorCampos {
 
     record Campo(String tipo, int tamano) { }

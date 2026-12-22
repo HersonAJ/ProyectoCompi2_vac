@@ -7,7 +7,7 @@ import com.example.stack_over_pig2.comun.c3d.operandos.Operando;
 import com.example.stack_over_pig2.piglatin.c3d.lugares.Lugar;
 import com.example.stack_over_pig2.piglatin.c3d.lugares.LugarVariable;
 
-/** 'destino = valor': variable, elemento de arreglo, campo, o copia completa de una estructura. */
+
 public class GeneradorAsignaciones {
 
     private final CuerpoFuncion cuerpo;
@@ -24,7 +24,7 @@ public class GeneradorAsignaciones {
     }
 
     public void asignar(NodoExprComun destinoExpr, NodoExprComun valorExpr) {
-        Operando valor = expresiones.generar(valorExpr);     // primero el valor, como en el generador anterior
+        Operando valor = expresiones.generar(valorExpr);     //
         Lugar destino = lugares.resolver(destinoExpr);
 
         if (campos.esEstructura(destino.tipo())) {

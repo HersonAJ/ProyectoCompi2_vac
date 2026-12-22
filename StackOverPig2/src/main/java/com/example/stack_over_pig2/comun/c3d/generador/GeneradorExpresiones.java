@@ -23,7 +23,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** Literales, variables, operaciones, comparaciones, concatenación, incrementos, ternario y llamadas. Sirve a los tres lenguajes. */
 public class GeneradorExpresiones {
 
     private static final Set<String> COMPARACIONES = Set.of("==", "!=", "<", ">", "<=", ">=");
@@ -49,7 +48,6 @@ public class GeneradorExpresiones {
 
     public GeneradorLlamadasMetodo llamadas() { return llamadas; }
 
-    /** Devuelve el operando con el valor; null solo para una llamada sin retorno. */
     public Operando generar(NodoExprComun expr) {
         if (propias.maneja(expr)) return propias.generar(expr, this);
         return switch (expr) {
@@ -75,7 +73,6 @@ public class GeneradorExpresiones {
                 "C3D: la variable '" + nombre + "' no está declarada en esta función"));
     }
 
-    /** '++x' devuelve x ya incrementada; 'x++' devuelve una copia del valor anterior. */
     public Operando incremento(NodoExprComun operando, String operador, boolean prefijo) {
         Lugar lugar = lugares.resolver(operando);
         Operando actual = lugar.cargar(cuerpo);
@@ -93,7 +90,6 @@ public class GeneradorExpresiones {
         return prefijo ? resultado : anterior;
     }
 
-    /** '-x' o '!x'. Lo usan las expresiones propias de cada lenguaje. */
     public Operando unaria(String operador, NodoExprComun operando) {
         Operando o = generar(operando);
         Temporal t = cuerpo.nuevoTemporal(o.tipo());
@@ -101,7 +97,6 @@ public class GeneradorExpresiones {
         return t;
     }
 
-    /** cond ? a : b. El tipo del resultado es el de la rama verdadera; la falsa se convierte a ese tipo. */
     public Operando ternaria(NodoExprComun cond, NodoExprComun siVerdadero, NodoExprComun siFalso) {
         int falso = cuerpo.nuevaEtiqueta();
         int fin = cuerpo.nuevaEtiqueta();
@@ -117,14 +112,12 @@ public class GeneradorExpresiones {
         return resultado;
     }
 
-    /** new tipo[d1][d2]...: una dimensión null es un corchete vacío. */
     public Operando nuevoArreglo(String tipoBase, List<NodoExprComun> dimensiones) {
         List<Operando> tamanos = new ArrayList<>();
         for (NodoExprComun d : dimensiones) tamanos.add(d == null ? null : generar(d));
         return ReservaArreglos.reservar(cuerpo, tipoBase, tamanos);
     }
 
-    /** Aplica un operador aritmético o de comparación a dos operandos ya evaluados (con promoción y concatenación). */
     public Operando operar(String op, Operando izq, Operando der) {
         if (COMPARACIONES.contains(op)) return comparacion(op, izq, der);
         if (op.equals("+") && (esTexto(izq) || esTexto(der))) return concatenacion(izq, der);

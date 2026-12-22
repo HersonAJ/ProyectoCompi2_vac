@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/** Qué variable del C3D corresponde a cada nombre del fuente, respetando scopes. Renombra los repetidos (i, i_2...). */
 public class TablaNombresLocales {
 
     private final Deque<Map<String, Variable>> scopes = new ArrayDeque<>();

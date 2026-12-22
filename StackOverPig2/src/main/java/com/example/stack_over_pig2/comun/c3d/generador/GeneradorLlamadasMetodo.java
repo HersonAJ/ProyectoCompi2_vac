@@ -24,7 +24,6 @@ public class GeneradorLlamadasMetodo {
 
     public void conectar(GeneradorExpresiones expresiones) { this.expresiones = expresiones; }
 
-    /** receptor.nombre(args). Devuelve el resultado, o null si el metodo no devuelve nada. */
     public Operando metodo(Operando receptor, String nombre, List<NodoExprComun> argumentos) {
         List<Operando> args = evaluar(argumentos);
         MetodoResuelto m = clases.metodo(receptor.tipo(), nombre, tipos(args)).orElseThrow(() ->
@@ -32,7 +31,6 @@ public class GeneradorLlamadasMetodo {
         return emitir(receptor, m, args, m.virtual());
     }
 
-    /** super.nombre(args): siempre directo, sobre 'this'. */
     public Operando metodoDelPadre(String nombre, List<NodoExprComun> argumentos) {
         List<Operando> args = evaluar(argumentos);
         MetodoResuelto m = clases.metodoDelPadre(cuerpo.claseActual(), nombre, tipos(args)).orElseThrow(() ->
@@ -40,7 +38,6 @@ public class GeneradorLlamadasMetodo {
         return emitir(expresiones.variable("this"), m, args, false);
     }
 
-    /** 'new Clase(args)': reserva el objeto y llama al constructor. */
     public Temporal nuevoObjeto(String clase, List<NodoExprComun> argumentos) {
         Temporal objeto = cuerpo.nuevoTemporal(clase);
         cuerpo.emitir(new NuevoObjeto(objeto, clase));
@@ -48,7 +45,6 @@ public class GeneradorLlamadasMetodo {
         return objeto;
     }
 
-    /** Llama al constructor de 'clase' sobre un objeto ya reservado. */
     public void constructor(Operando objeto, String clase, List<NodoExprComun> argumentos) {
         List<Operando> args = evaluar(argumentos);
         MetodoResuelto c = clases.constructor(clase, tipos(args)).orElseThrow(() ->
@@ -56,7 +52,6 @@ public class GeneradorLlamadasMetodo {
         emitir(objeto, c, args, false);
     }
 
-    /** super(args): constructor del padre sobre 'this'. */
     public void superConstructor(List<NodoExprComun> argumentos) {
         String padre = clases.padre(cuerpo.claseActual()).orElseThrow(() ->
                 new IllegalStateException("C3D: " + cuerpo.claseActual() + " no tiene superclase"));

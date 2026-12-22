@@ -1,6 +1,6 @@
 package com.example.stack_over_pig2.comun.c3d.generador;
 
-/** Crea y conecta los generadores compartidos de una función. Cada lenguaje aporta su catálogo, sus campos y sus expresiones propias. */
+// Crea y conecta los generadores compartidos de una función. Cada lenguaje aporta su catálogo, sus campos y sus expresiones propias.
 public class GeneradoresComunes {
 
     private final GeneradorExpresiones expresiones;
@@ -26,7 +26,6 @@ public class GeneradoresComunes {
         seleccion = new GeneradorSwitch(cuerpo, expresiones);
     }
 
-    /** El generador de sentencias de cada lenguaje se registra aquí para que control y switch generen sus cuerpos. */
     public void conectar(GeneradorBloque bloques) {
         control.conectar(bloques);
         seleccion.conectar(bloques);

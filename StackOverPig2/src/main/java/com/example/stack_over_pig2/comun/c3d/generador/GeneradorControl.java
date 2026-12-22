@@ -7,7 +7,6 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.control.Salto;
 
 import java.util.List;
 
-/** si/sino, mientras, hacer-mientras, para, romper y continuar. Pig, Y y Z solo mapean sus nodos a estos métodos. */
 public class GeneradorControl {
 
     public record Rama(NodoExprComun condicion, List<NodoSentenciaComun> cuerpo) { }
@@ -23,7 +22,6 @@ public class GeneradorControl {
 
     public void conectar(GeneradorBloque bloques) { this.bloques = bloques; }
 
-    /** 'cuerpoElse' puede ser null. */
     public void condicional(NodoExprComun condicion, List<NodoSentenciaComun> cuerpoSi,
                             List<Rama> ramas, List<NodoSentenciaComun> cuerpoElse) {
         boolean hayElse = cuerpoElse != null;
@@ -40,7 +38,6 @@ public class GeneradorControl {
         if (necesitaFin) cuerpo.emitir(new Etiqueta(fin));
     }
 
-    /** Si la condición falla salta a la siguiente rama; al terminar salta al fin (salvo la última sin else). */
     private void rama(NodoExprComun cond, List<NodoSentenciaComun> cuerpoRama, int fin, boolean ultima) {
         int siguiente = cuerpo.nuevaEtiqueta();
         condiciones.saltarSiFalso(cond, siguiente);
@@ -61,7 +58,6 @@ public class GeneradorControl {
         cuerpo.emitir(new Etiqueta(fin));
     }
 
-    /** 'continuar' va a la condición, que se evalúa al final. */
     public void hacerMientras(List<NodoSentenciaComun> cuerpoCiclo, NodoExprComun condicion) {
         int inicio = cuerpo.nuevaEtiqueta();
         int evaluar = cuerpo.nuevaEtiqueta();
@@ -75,7 +71,6 @@ public class GeneradorControl {
         cuerpo.emitir(new Etiqueta(fin));
     }
 
-    /** 'continuar' va a la actualización. inicializacion, condicion y actualizacion pueden ser null. */
     public void para(Runnable inicializacion, NodoExprComun condicion, Runnable actualizacion,
                      List<NodoSentenciaComun> cuerpoCiclo) {
         cuerpo.nombres().entrarScope();

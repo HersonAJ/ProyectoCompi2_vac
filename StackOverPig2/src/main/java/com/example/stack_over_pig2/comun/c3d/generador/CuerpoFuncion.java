@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
-/** Estado de la función que se está generando: cuartetas, temporales, nombres locales, ciclos abiertos y tipo de retorno. */
+// Estado de la función que se está generando: cuartetas, temporales, nombres locales, ciclos abiertos y tipo de retorno.
 public class CuerpoFuncion {
 
     private final List<Cuarteta> cuartetas = new ArrayList<>();
@@ -36,7 +36,6 @@ public class CuerpoFuncion {
     public void entrarCiclo(int continuar, int romper) { ciclos.push(new ContextoCiclo(continuar, romper)); }
     public void salirCiclo() { ciclos.pop(); }
 
-    /** 'romper' sale del switch; 'continuar' sigue siendo el del ciclo exterior (-1 si no hay). */
     public void entrarSwitch(int fin) {
         ContextoCiclo exterior = ciclos.peek();
         ciclos.push(new ContextoCiclo(exterior == null ? -1 : exterior.etiquetaContinuar(), fin));

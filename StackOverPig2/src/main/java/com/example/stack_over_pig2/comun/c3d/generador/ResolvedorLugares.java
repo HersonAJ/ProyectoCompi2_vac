@@ -13,7 +13,6 @@ import com.example.stack_over_pig2.piglatin.c3d.lugares.LugarVariable;
 
 import java.util.Optional;
 
-/** Convierte una expresión del AST en un lugar (variable, elemento o campo), evaluando base e índice una sola vez. */
 public class ResolvedorLugares {
 
     private final CuerpoFuncion cuerpo;
@@ -36,7 +35,6 @@ public class ResolvedorLugares {
         };
     }
 
-    /** Local o parámetro primero; si no existe, un atributo de la clase actual (el 'this.' implícito de Z). */
     private Lugar identificador(Identificador id) {
         Optional<Variable> local = cuerpo.nombres().resolver(id.nombre());
         if (local.isPresent()) return new LugarVariable(local.get());
