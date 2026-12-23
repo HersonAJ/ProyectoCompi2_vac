@@ -351,6 +351,8 @@ public class VentanaPrincipal {
                 panelSalida.agregarError("Léxico", e.getLinea(), e.getColumna(), e.getMensaje()));
         resultado.getErroresSintacticos().forEach(e ->
                 panelSalida.agregarError("Sintáctico", e.getLinea(), e.getColumna(), e.getMensaje()));
+        resultado.getErroresImportados().forEach(e ->
+                panelSalida.agregarError(e.tipo(), e.linea(), e.columna(), "[" + e.archivo() + "] " + e.mensaje()));
         resultado.getErroresSemanticos().forEach(e ->
                 panelSalida.agregarError("Semántico", e.linea(), e.columna(), e.categoria() + ": " + e.mensaje()));
         resultado.getMensajesInternos().forEach(m ->

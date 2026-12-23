@@ -5,6 +5,7 @@ import com.example.piglatin.analizador.gramatica.PigParser;
 import com.example.stack_over_pig2.Y.semantica.error.ErrorPosicional;
 import com.example.stack_over_pig2.Y.semantica.error.ErrorSemantico;
 import com.example.stack_over_pig2.c3d.GeneradorCuartetas;
+import com.example.stack_over_pig2.comun.ErrorArchivo;
 import com.example.stack_over_pig2.comun.NodoAST;
 import com.example.stack_over_pig2.comun.c3d.emisor.EmisorC;
 import com.example.stack_over_pig2.comun.c3d.programa.ProgramaC3D;
@@ -149,17 +150,21 @@ public class ServicioCompilacionPig {
             tablaSimbolos = validador.getTabla();
             tablaTipos = validador.getTablaTipos();
         } catch (Exception e) {
+            //se conservan los errores recolectados antes de la excepción
+            boolean hayImportador = validador != null && validador.getImportaciones() != null;
             return new ResultadoCompilacionPig(
                     false, programa,
                     null, null,
-                    List.of(), List.of(), List.of(),
+                    List.of(), List.of(),
+                    validador != null ? validador.getErrores() : List.of(),
                     List.of("Error en validación semántica: " + e.getMessage()),
                     null, null,
                     null, null
-            );
+            ).conErroresImportados(hayImportador ? validador.getImportaciones().getErrores() : List.of());
         }
 
-        boolean exitoso = erroresSemanticos.isEmpty();
+        List<ErrorArchivo> importados = validador.getImportaciones().getErrores();
+        boolean exitoso = erroresSemanticos.isEmpty() && importados.isEmpty();
 
         // 5. GENERAR CUARTETAS Y C
         ProgramaC3D programaC3D = null;
@@ -198,6 +203,6 @@ public class ServicioCompilacionPig {
                 null,
                 programaC3D,
                 codigoC
-        );
+        ).conErroresImportados(importados);
     }
 }

@@ -119,6 +119,10 @@ public class PanelSalida extends TabPane {
                         "-fx-border-color: transparent;"
         );
 
+        TableColumn<FilaError, Number> colNumero = new TableColumn<>("#");
+        colNumero.setCellValueFactory(c -> new SimpleIntegerProperty(numeroDe(c.getValue())));
+        colNumero.setPrefWidth(50);
+        colNumero.setMaxWidth(70); // para que no se estire al ajustar la tabla
         TableColumn<FilaError, String> colTipo = new TableColumn<>("Tipo");
         colTipo.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().tipo()));
         colTipo.setPrefWidth(110);
@@ -135,7 +139,7 @@ public class PanelSalida extends TabPane {
         colMensaje.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().mensaje()));
         colMensaje.setPrefWidth(500);
 
-        tabla.getColumns().addAll(colTipo, colLinea, colColumna, colMensaje);
+        tabla.getColumns().addAll(colNumero, colTipo, colLinea, colColumna, colMensaje);
 
         ContextMenu menu = new ContextMenu();
 
@@ -150,6 +154,15 @@ public class PanelSalida extends TabPane {
         tabla.setContextMenu(menu);
 
         return tabla;
+    }
+
+    /** Posición del error en la lista, empezando en 1. */
+    private int numeroDe(FilaError fila) {
+        for (int i = 0; i < modeloErrores.size(); i++) {
+            // se compara con == para que dos errores idénticos no repitan número
+            if (modeloErrores.get(i) == fila) return i + 1;
+        }
+        return 0;
     }
 
     private void configurarAtajoCopiar() {

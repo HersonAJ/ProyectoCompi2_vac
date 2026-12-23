@@ -2,6 +2,7 @@ package com.example.stack_over_pig2.piglatin.service;
 
 import com.example.stack_over_pig2.Y.semantica.error.ErrorPosicional;
 import com.example.stack_over_pig2.Y.semantica.error.ErrorSemantico;
+import com.example.stack_over_pig2.comun.ErrorArchivo;
 import com.example.stack_over_pig2.comun.c3d.programa.ProgramaC3D;
 import com.example.stack_over_pig2.piglatin.ast.nodos.NodoProgramaP;
 import com.example.stack_over_pig2.piglatin.semantica.tabla_simbolos.TablaSimbolosPig;
@@ -27,6 +28,8 @@ public class ResultadoCompilacionPig {
 
     /** Código C generado a partir del ProgramaC3D. null si el análisis no fue exitoso. */
     private final String codigoC;
+
+    private List<ErrorArchivo> erroresImportados = List.of();
 
     public ResultadoCompilacionPig(boolean exitoso,
                                    NodoProgramaP programa,
@@ -54,6 +57,13 @@ public class ResultadoCompilacionPig {
         this.codigoC = codigoC;
     }
 
+    public ResultadoCompilacionPig conErroresImportados(List<ErrorArchivo> errores) {
+        this.erroresImportados = errores;
+        return this;
+    }
+
+    public List<ErrorArchivo> getErroresImportados() { return erroresImportados; }
+
     public boolean isExitoso() { return exitoso; }
     public NodoProgramaP getPrograma() { return programa; }
     public TablaSimbolosPig getTablaSimbolos() { return tablaSimbolos; }
@@ -74,6 +84,7 @@ public class ResultadoCompilacionPig {
         return !erroresLexicos.isEmpty()
                 || !erroresSintacticos.isEmpty()
                 || !erroresSemanticos.isEmpty()
-                || !mensajesInternos.isEmpty();
+                || !mensajesInternos.isEmpty()
+                || !erroresImportados.isEmpty();
     }
 }

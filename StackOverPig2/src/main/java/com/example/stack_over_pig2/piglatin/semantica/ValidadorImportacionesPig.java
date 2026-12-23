@@ -1,9 +1,11 @@
 package com.example.stack_over_pig2.piglatin.semantica;
 
 import com.example.stack_over_pig2.Y.ast.nodos.*;
+import com.example.stack_over_pig2.Y.semantica.error.ErrorPosicional;
 import com.example.stack_over_pig2.Y.semantica.error.ErrorSemantico;
 import com.example.stack_over_pig2.Y.service.ResultadoCompilacionY;
 import com.example.stack_over_pig2.Y.service.ServicioCompilacionY;
+import com.example.stack_over_pig2.comun.ErrorArchivo;
 import com.example.stack_over_pig2.piglatin.ast.nodos.NodoImportacionP;
 import com.example.stack_over_pig2.piglatin.semantica.tabla_simbolos.*;
 import com.example.stack_over_pig2.piglatin.semantica.tabla_tipos.TablaTiposPig;
@@ -28,6 +30,8 @@ public class ValidadorImportacionesPig {
     private final Map<String, Path> archivoDeClaseZ = new LinkedHashMap<>();
     private final List<NodoClaseZ> clasesImportadas = new ArrayList<>();
     private final List<NodoProgramaY.Programa> programasY = new ArrayList<>();
+    private final List<ErrorArchivo> erroresImportados = new ArrayList<>();
+    private final Set<String> reportados = new HashSet<>();
 
 
     public ValidadorImportacionesPig(TablaSimbolosPig tabla, TablaTiposPig tipos,
@@ -44,7 +48,7 @@ public class ValidadorImportacionesPig {
         for (NodoImportacionP imp : importaciones) {
             if (!procesarImportacion(imp)) todasOk = false;
         }
-        if (todasOk) cargarAncestrosZ();
+        cargarAncestrosZ();
         return todasOk;
     }
 
@@ -59,19 +63,14 @@ public class ValidadorImportacionesPig {
 
     // IMPORTAR .y
     private boolean importarY(String ruta, NodoImportacionP imp) {
-        Map<String, Integer> tamanos = new LinkedHashMap<>();
         String contenido = leerContenidoDeImport(imp);
         if (contenido == null) return false;
 
         ResultadoCompilacionY resultado = new ServicioCompilacionY().analizar(contenido);
-        if (!resultado.isExitoso()) {
-            errores.add(new ErrorSemantico(imp.linea(), imp.columna(), "Error en archivo importado",
-                    "El archivo '" + ruta + "' tiene errores: "
-                            + resultado.getErroresSemanticos().size() + " semánticos, "
-                            + resultado.getErroresSintacticos().size() + " sintácticos"));
-            return false;
-        }
-        if (resultado.getPrograma() == null) return true;
+        reportar(carpetaRaiz.resolve(convertirRuta(ruta)), resultado.getErroresLexicos(),
+                resultado.getErroresSintacticos(), resultado.getErroresSemanticos(),
+                resultado.getMensajesInternos());
+        if (resultado.getPrograma() == null) return false;
         programasY.add(resultado.getPrograma());
 
         tabla.posicion(imp.linea(), imp.columna());   // las entradas importadas llevan la línea del import
@@ -94,6 +93,7 @@ public class ValidadorImportacionesPig {
 
             Map<String, String> atributos = new LinkedHashMap<>();
             Map<String, Integer> dimensiones = new LinkedHashMap<>();
+            Map<String, Integer> tamanos = new LinkedHashMap<>();
             for (NodoAtributo a : e.atributos()) {
                 NodoAtributo.Atributo at = (NodoAtributo.Atributo) a;
                 String tipo = tipoYaPig(at.tipoPrimitivo() != null ? at.tipoPrimitivo() : at.tipoEstructura());
@@ -126,6 +126,8 @@ public class ValidadorImportacionesPig {
 
     public List<NodoProgramaY.Programa> getProgramasY() { return programasY; }
 
+    public List<ErrorArchivo> getErrores() { return erroresImportados; }
+
     // IMPORTAR .z
     private boolean importarZ(String ruta, NodoImportacionP imp) {
         Path archivo = carpetaRaiz.resolve(convertirRuta(ruta));
@@ -134,14 +136,9 @@ public class ValidadorImportacionesPig {
 
         ResultadoCompilacionZ resultado = new ServicioCompilacionZ()
                 .analizar(contenido, Map.of(), new UbicacionArchivoZ(archivo, carpetaRaiz));
-        if (!resultado.isExitoso()) {
-            errores.add(new ErrorSemantico(imp.linea(), imp.columna(), "Error en archivo importado",
-                    "El archivo '" + ruta + "' tiene errores: "
-                            + resultado.getErroresSemanticos().size() + " semánticos, "
-                            + resultado.getErroresSintacticos().size() + " sintácticos"));
-            return false;
-        }
-        if (resultado.getPrograma() == null) return true;
+        reportar(archivo, resultado.getErroresLexicos(), resultado.getErroresSintacticos(),
+                resultado.getErroresSemanticos(), resultado.getMensajesInternos());
+        if (resultado.getPrograma() == null) return false;
 
         NodoClaseZ clase = resultado.getPrograma().clase();
         if (tabla.buscarEstructura(clase.nombre()).isPresent()) {
@@ -209,7 +206,9 @@ public class ValidadorImportacionesPig {
             try {
                 ResultadoCompilacionZ r = servicioZ.analizar(Files.readString(archivoPadre), Map.of(),
                         new UbicacionArchivoZ(archivoPadre, carpetaRaiz));
-                if (!r.isExitoso() || r.getPrograma() == null) continue;
+                reportar(archivoPadre, r.getErroresLexicos(), r.getErroresSintacticos(),
+                        r.getErroresSemanticos(), r.getMensajesInternos());
+                if (r.getPrograma() == null) continue;
                 NodoClaseZ clasePadre = r.getPrograma().clase();
                 if (!clasePadre.nombre().equals(padre)) continue;
                 archivoDeClaseZ.put(padre, archivoPadre);
@@ -221,6 +220,25 @@ public class ValidadorImportacionesPig {
     }
 
     // HELPERS
+
+    private String nombreDe(Path archivo) {
+        return carpetaRaiz.toAbsolutePath().normalize()
+                .relativize(archivo.toAbsolutePath().normalize()).toString();
+    }
+
+    private void reportar(Path ruta, List<ErrorPosicional> lexicos, List<ErrorPosicional> sintacticos,
+                          List<ErrorSemantico> semanticos, List<String> internos) {
+        String archivo = nombreDe(ruta);
+        if (!reportados.add(archivo)) return;
+        lexicos.forEach(e -> erroresImportados.add(new ErrorArchivo(
+                archivo, "Léxico", e.getLinea(), e.getColumna(), e.getMensaje())));
+        sintacticos.forEach(e -> erroresImportados.add(new ErrorArchivo(
+                archivo, "Sintáctico", e.getLinea(), e.getColumna(), e.getMensaje())));
+        semanticos.forEach(e -> erroresImportados.add(new ErrorArchivo(
+                archivo, "Semántico", e.linea(), e.columna(), e.categoria() + ": " + e.mensaje())));
+        internos.forEach(m -> erroresImportados.add(new ErrorArchivo(archivo, "Interno", -1, -1, m)));
+    }
+
     private String leerContenidoDeImport(NodoImportacionP imp) {
         Path archivo = carpetaRaiz.resolve(convertirRuta(imp.ruta()));
         if (!Files.exists(archivo)) {

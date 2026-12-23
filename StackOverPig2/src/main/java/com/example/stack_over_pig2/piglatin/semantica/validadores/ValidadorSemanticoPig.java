@@ -56,11 +56,10 @@ public class ValidadorSemanticoPig {
     }
 
     public List<ErrorSemantico> analizar(NodoProgramaP programa) {
-        // 1. Importaciones (si una falla, no se sigue)
+        // 1. Importaciones
         importaciones = new ValidadorImportacionesPig(tabla, tablaTipos, errores, carpetaRaiz);
-        if (!importaciones.procesarImportaciones(programa.importaciones())) {
-            return errores;
-        }
+        // aunque una importación falle, se sigue analizando el .pig
+        importaciones.procesarImportaciones(programa.importaciones());
         // 2. Variables globales (solo declaraciones)
         for (NodoSentenciaComun s : programa.variablesGlobales()) procesarSentenciaGlobal(s);
         // 3. Cuerpo del MAIOR
