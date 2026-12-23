@@ -381,7 +381,13 @@ public class EmisorC {
     }
 
     private void emitirBinaria(OperacionBinaria b, FuncionC3D f) {
-        String exprValor = expr(b.izquierda(), f) + " " + b.operador() + " " + expr(b.derecha(), f);
+        String izq = expr(b.izquierda(), f);
+        String der = expr(b.derecha(), f);
+        if ("%".equals(b.operador())) {
+            izq = "(int)(" + izq + ")";
+            der = "(int)(" + der + ")";
+        }
+        String exprValor = izq + " " + b.operador() + " " + der;
         emitirAsignacionA(b.destino(), exprValor, f);
     }
 

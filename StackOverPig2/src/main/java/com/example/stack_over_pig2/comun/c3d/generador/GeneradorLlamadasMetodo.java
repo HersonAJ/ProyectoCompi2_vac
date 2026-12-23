@@ -35,7 +35,7 @@ public class GeneradorLlamadasMetodo {
         List<Operando> args = evaluar(argumentos);
         MetodoResuelto m = clases.metodoDelPadre(cuerpo.claseActual(), nombre, tipos(args)).orElseThrow(() ->
                 new IllegalStateException("C3D: la superclase de " + cuerpo.claseActual() + " no tiene " + nombre));
-        return emitir(expresiones.variable("esto"), m, args, false);
+        return emitir(expresiones.variable("este"), m, args, false);
     }
 
     public Temporal nuevoObjeto(String clase, List<NodoExprComun> argumentos) {
@@ -55,7 +55,7 @@ public class GeneradorLlamadasMetodo {
     public void superConstructor(List<NodoExprComun> argumentos) {
         String padre = clases.padre(cuerpo.claseActual()).orElseThrow(() ->
                 new IllegalStateException("C3D: " + cuerpo.claseActual() + " no tiene superclase"));
-        constructor(expresiones.variable("esto"), padre, argumentos);
+        constructor(expresiones.variable("este"), padre, argumentos);
     }
 
     private Operando emitir(Operando receptor, MetodoResuelto m, List<Operando> args, boolean virtual) {

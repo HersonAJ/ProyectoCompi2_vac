@@ -15,6 +15,7 @@ import com.example.stack_over_pig2.comun.c3d.operandos.Variable;
 import com.example.stack_over_pig2.comun.c3d.programa.CampoC3D;
 import com.example.stack_over_pig2.comun.c3d.programa.EstructuraC3D;
 import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
+import com.example.stack_over_pig2.piglatin.ast.nodos.expr.ListaLiteralP;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -92,7 +93,15 @@ public class GeneradorDeclaraciones {
 
     private List<Operando> evaluar(List<NodoExprComun> expresionesFuente) {
         List<Operando> valores = new ArrayList<>();
-        if (expresionesFuente != null) for (NodoExprComun e : expresionesFuente) valores.add(expresiones.generar(e));
+        if (expresionesFuente != null) {
+            for (NodoExprComun e : expresionesFuente) {
+                if (e instanceof ListaLiteralP l) {
+                    for (NodoExprComun elem : l.elementos()) valores.add(expresiones.generar(elem));
+                } else {
+                    valores.add(expresiones.generar(e));
+                }
+            }
+        }
         return valores;
     }
 
