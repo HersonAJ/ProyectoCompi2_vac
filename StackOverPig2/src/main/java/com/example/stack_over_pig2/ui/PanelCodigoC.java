@@ -1,9 +1,13 @@
 package com.example.stack_over_pig2.ui;
 
+import javafx.application.Platform;
 import javafx.concurrent.Task;
+import javafx.geometry.Orientation;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.SplitPane;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToolBar;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.text.Font;
@@ -14,21 +18,30 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.Semaphore;
 
 /**
  * Panel para mostrar el código C generado por el EmisorC.
- * Incluye botones para guardarlo como archivo .c y para compilarlo con gcc.
+ * Permite guardarlo como .c, compilarlo con gcc y ejecutar el binario dentro de la app.
  * Recuerda la última ruta guardada: "Compilar" la reutiliza si existe; si no, pregunta.
- * La compilación se hace en un hilo aparte; el resultado se muestra en un modal.
  */
 public class PanelCodigoC extends BorderPane {
 
     private final TextArea txtCodigo;
     private final Button btnGuardar;
     private final Button btnCompilar;
+    private static final int MAX_SALIDA = 100_000;
+    private final Button btnEjecutar;
+    private final Button btnDetener;
+    private final TextArea txtSalida;
+    private final TextField txtEntrada;
+    private Path ejecutableCompilado;
+    private Process proceso;
 
     /** Última ruta donde se guardó el .c (compartida por "Guardar como..." y "Compilar"). */
     private Path ultimaRutaGuardada;
@@ -37,15 +50,35 @@ public class PanelCodigoC extends BorderPane {
         txtCodigo = crearAreaTerminal("Aún no hay código C generado.");
         btnGuardar = crearBoton("Guardar como...", "#388E3C");
         btnCompilar = crearBoton("Compilar", "#1976D2");
+        // CAMBIO
+        btnEjecutar = crearBoton("Ejecutar", "#F57C00");
+        btnDetener = crearBoton("Detener", "#C62828");
+        btnEjecutar.setDisable(true);
+        btnDetener.setDisable(true);
+
+        txtSalida = crearAreaTerminal("Salida del programa.");
+        txtEntrada = new TextField();
+        txtEntrada.setPromptText("Escribe una entrada y presiona Enter");
+        txtEntrada.setDisable(true);
 
         btnGuardar.setOnAction(e -> guardarComo());
         btnCompilar.setOnAction(e -> compilar());
+        btnEjecutar.setOnAction(e -> ejecutar());
+        btnDetener.setOnAction(e -> detener());
+        txtEntrada.setOnAction(e -> enviarEntrada());
 
-        ToolBar barra = new ToolBar(btnGuardar, btnCompilar);
+        ToolBar barra = new ToolBar(btnGuardar, btnCompilar, btnEjecutar, btnDetener);
         barra.setStyle("-fx-background-color: #252526; -fx-border-color: transparent;");
 
+        BorderPane consola = new BorderPane(txtSalida);
+        consola.setBottom(txtEntrada);
+
+        SplitPane division = new SplitPane(txtCodigo, consola);
+        division.setOrientation(Orientation.HORIZONTAL);
+        division.setDividerPositions(0.55);
+
         setTop(barra);
-        setCenter(txtCodigo);
+        setCenter(division);
     }
 
     // ---------- Construcción de componentes ----------
@@ -151,6 +184,10 @@ public class PanelCodigoC extends BorderPane {
             return;
         }
 
+        detener();
+        ejecutableCompilado = null;
+        btnEjecutar.setDisable(true);
+
         // 1. Resolver la ruta del .c: reutilizar la última guardada si existe; si no, preguntar.
         Path archivoC;
         if (ultimaRutaGuardada != null && Files.exists(ultimaRutaGuardada)) {
@@ -173,7 +210,7 @@ public class PanelCodigoC extends BorderPane {
             }
         }
 
-        // 2. Calcular la ruta del ejecutable: mismo nombre sin .c, .exe en Windows.
+        // 2. Calcular la ruta del ejecutable: mismo nombre sin .c
         Path ejecutable = rutaEjecutable(archivoC);
 
         Task<ResultadoGcc> task = new Task<>() {
@@ -188,6 +225,8 @@ public class PanelCodigoC extends BorderPane {
             StringBuilder sb = new StringBuilder();
             if (!r.salida().isBlank()) sb.append(r.salida());
             if (r.exitCode() == 0) {
+                ejecutableCompilado = ejecutable;
+                btnEjecutar.setDisable(false);
                 sb.append("\nCompilación exitosa.\n");
                 sb.append("Código fuente: ").append(archivoC.toAbsolutePath()).append('\n');
                 sb.append("Ejecutable:    ").append(ejecutable.toAbsolutePath()).append('\n');
@@ -248,6 +287,89 @@ public class PanelCodigoC extends BorderPane {
         return archivoC.resolveSibling(nombre);
     }
 
+    private void ejecutar() {
+        if (ejecutableCompilado == null) return;
+        detener();
+        txtSalida.clear();
+
+        try {
+            ProcessBuilder pb = new ProcessBuilder(ejecutableCompilado.toAbsolutePath().toString());
+            pb.directory(ejecutableCompilado.toAbsolutePath().getParent().toFile());
+            pb.redirectErrorStream(true);
+            proceso = pb.start();
+        } catch (IOException ex) {
+            mostrarModal("No se pudo ejecutar el programa:", ex.getMessage());
+            return;
+        }
+
+        btnDetener.setDisable(false);
+        txtEntrada.setDisable(false);
+        txtEntrada.requestFocus();
+
+        Process actual = proceso;
+        Thread hilo = new Thread(() -> leerSalida(actual), "programa-salida");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    /** Corre en un hilo aparte: pasa la salida del programa a la consola. */
+    private void leerSalida(Process p) {
+        Semaphore turno = new Semaphore(1);
+        try (Reader lector = new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8)) {
+            char[] bloque = new char[4096];
+            int leidos;
+            while ((leidos = lector.read(bloque)) != -1) {
+                String texto = new String(bloque, 0, leidos);
+                turno.acquire();
+                Platform.runLater(() -> {
+                    if (proceso == p) agregarSalida(texto);
+                    turno.release();
+                });
+            }
+            int codigo = p.waitFor();
+            Platform.runLater(() -> {
+                if (proceso != p) return;
+                agregarSalida("\n[Programa finalizado con código " + codigo + "]\n");
+                proceso = null;
+                btnDetener.setDisable(true);
+                txtEntrada.setDisable(true);
+            });
+        } catch (IOException ex) {
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void agregarSalida(String texto) {
+        txtSalida.appendText(texto);
+        int exceso = txtSalida.getLength() - MAX_SALIDA;
+        if (exceso > 0) txtSalida.deleteText(0, exceso);
+    }
+
+    private void enviarEntrada() {
+        if (proceso == null) return;
+        String linea = txtEntrada.getText() + "\n";
+        txtEntrada.clear();
+        try {
+            OutputStream salida = proceso.getOutputStream();
+            salida.write(linea.getBytes(StandardCharsets.UTF_8));
+            salida.flush();
+            agregarSalida(linea);
+        } catch (IOException ex) {
+            agregarSalida("\n[No se pudo enviar la entrada]\n");
+        }
+    }
+
+    private void detener() {
+        if (proceso == null) return;
+        Process p = proceso;
+        proceso = null;
+        p.destroyForcibly().onExit().join();
+        agregarSalida("\n[Programa detenido]\n");
+        btnDetener.setDisable(true);
+        txtEntrada.setDisable(true);
+    }
+
     // ---------- Modal ----------
 
     /** Muestra un Alert modal. 'detalle' puede ser null o vacío. */
@@ -281,6 +403,10 @@ public class PanelCodigoC extends BorderPane {
     }
 
     public void limpiar() {
+        detener();
+        ejecutableCompilado = null;
+        btnEjecutar.setDisable(true);
+        txtSalida.clear();
         txtCodigo.clear();
         ultimaRutaGuardada = null;
     }
