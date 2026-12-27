@@ -36,7 +36,7 @@ public class EmisorC2 {
     private final EmisorTexto texto = new EmisorTexto(ctx, traductor, analizador);
     private final EmisorLlamadas llamadas = new EmisorLlamadas(ctx, traductor, retornos, funciones);
     private final DespachadorCuartetas despachador = new DespachadorCuartetas(
-            new EmisorOperaciones(traductor),
+            new EmisorOperaciones(traductor, new EmisorConversionCadena(ctx, traductor)),
             texto,
             new EmisorControlFlujo(ctx, traductor),
             new EmisorArreglos(ctx, traductor),

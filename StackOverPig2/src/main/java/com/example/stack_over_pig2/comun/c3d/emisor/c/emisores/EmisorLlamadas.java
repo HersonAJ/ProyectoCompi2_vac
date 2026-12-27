@@ -7,10 +7,12 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.LlamadaMetodo;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
 import com.example.stack_over_pig2.comun.c3d.emisor.c.ContextoEmision;
 import com.example.stack_over_pig2.comun.c3d.emisor.c.analisis.RegistroRetornos;
+import com.example.stack_over_pig2.comun.c3d.emisor.c.analisis.TemporalesVivos;
 import com.example.stack_over_pig2.comun.c3d.emisor.c.memoria.TraductorOperandos;
 import com.example.stack_over_pig2.comun.c3d.operandos.Operando;
 import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -23,6 +25,7 @@ public class EmisorLlamadas {
     private final TraductorOperandos traductor;
     private final RegistroRetornos retornos;
     private final Map<String, FuncionC3D> funciones;
+    private final TemporalesVivos temporalesVivos = new TemporalesVivos();
 
     public EmisorLlamadas(ContextoEmision ctx, TraductorOperandos traductor,
                           RegistroRetornos retornos, Map<String, FuncionC3D> funciones) {
@@ -49,8 +52,16 @@ public class EmisorLlamadas {
                                  List<Operando> args, Operando destino, FuncionC3D f) {
         if (funciones.get(nombre) == null) return;
         int id = retornos.idDe(llamada);
-        int tamMarcoActual = ctx.marco().tamanoMarco(f);
+        int tamLocales = ctx.marco().tamanoMarco(f);
         StringBuilder out = ctx.salida();
+
+        // Los temporales que se usan despues se guardan al final del marco actual.
+        List<String> guardados = new ArrayList<>(temporalesVivos.despuesDe(f, llamada));
+        for (int i = 0; i < guardados.size(); i++) {
+            out.append("    ").append(T_P).append(" = ").append(P).append(" + ").append(tamLocales + i).append(";\n");
+            out.append("    ").append(STACK).append("[(int)").append(T_P).append("] = ").append(guardados.get(i)).append(";\n");
+        }
+        int tamMarcoActual = tamLocales + guardados.size();
 
         int posicion = 2;
         if (conReceptor) guardarEnMarcoNuevo(tamMarcoActual, posicion++, traductor.expr(receptor, f));
@@ -64,6 +75,12 @@ public class EmisorLlamadas {
             out.append("    ").append(destino.texto()).append(" = ").append(STACK).append("[(int)").append(P).append("];\n");
         }
         out.append("    ").append(P).append(" = ").append(P).append(" - ").append(tamMarcoActual).append(";\n");
+
+        // Se recuperan los temporales guardados.
+        for (int i = 0; i < guardados.size(); i++) {
+            out.append("    ").append(T_P).append(" = ").append(P).append(" + ").append(tamLocales + i).append(";\n");
+            out.append("    ").append(guardados.get(i)).append(" = ").append(STACK).append("[(int)").append(T_P).append("];\n");
+        }
     }
 
     private void guardarEnMarcoNuevo(int tamMarcoActual, int posicion, String valor) {

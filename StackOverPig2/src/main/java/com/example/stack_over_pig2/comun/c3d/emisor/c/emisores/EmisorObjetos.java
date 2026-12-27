@@ -45,7 +45,19 @@ public class EmisorObjetos {
 
     public void emitirReservaEstructura(ReservaEstructura re, FuncionC3D f) {
         reservar(disposicion.tamanoEstructura(re.estructura()));
+        crearArreglosDeCampos(re.estructura());
         traductor.asignar(re.destino(), T_DIR, f);
+    }
+
+    // Cada campo arreglo recibe su propio arreglo (largo y elementos) y guarda la direccion.
+    private void crearArreglosDeCampos(String estructura) {
+        StringBuilder out = ctx.salida();
+        disposicion.arreglosDeEstructura(estructura).forEach((offset, tam) -> {
+            out.append("    ").append(T_P).append(" = ").append(T_DIR).append(" + ").append(offset).append(";\n");
+            out.append("    ").append(HEAP).append("[(int)").append(T_P).append("] = ").append(H).append(";\n");
+            out.append("    ").append(HEAP).append("[(int)").append(H).append("] = ").append(tam).append(";\n");
+            out.append("    ").append(H).append(" = ").append(H).append(" + ").append(tam + 1).append(";\n");
+        });
     }
 
     public void emitirNuevoObjeto(NuevoObjeto no, FuncionC3D f) {

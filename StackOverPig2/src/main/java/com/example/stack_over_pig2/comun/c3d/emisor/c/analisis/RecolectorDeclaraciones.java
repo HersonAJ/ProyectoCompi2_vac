@@ -36,7 +36,8 @@ public class RecolectorDeclaraciones {
         }
         // Auxiliares fijos que usan los bucles generados.
         extras.addAll(List.of(T_DIR, T_IDX, T_BASE, T_P, T_ID, T_CAD, T_CAR,
-                T_IZQ, T_DER, T_C1, T_C2, "t_concat", "t_cmp"));
+                T_IZQ, T_DER, T_C1, T_C2, "t_concat", "t_cmp",
+                "t_num", "t_div", "t_dig", "t_frac"));
     }
 
     public Set<String> temporales() { return temporales; }

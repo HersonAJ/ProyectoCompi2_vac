@@ -13,8 +13,11 @@ public class EmisorOperaciones {
 
     private final TraductorOperandos traductor;
 
-    public EmisorOperaciones(TraductorOperandos traductor) {
+    private final EmisorConversionCadena aCadena;
+
+    public EmisorOperaciones(TraductorOperandos traductor, EmisorConversionCadena aCadena) {
         this.traductor = traductor;
+        this.aCadena = aCadena;
     }
 
     public void emitirAsignacion(AsignacionVariable a, FuncionC3D f) {
@@ -36,6 +39,12 @@ public class EmisorOperaciones {
     }
 
     public void emitirConversion(Conversion c, FuncionC3D f) {
+        // Hacia texto no basta un cast: hay que construir la cadena en el heap.
+        if (TiposCanonicos.TEXTO.equals(c.destino().tipo())
+                && !TiposCanonicos.TEXTO.equals(c.fuente().tipo())) {
+            aCadena.emitir(c, f);
+            return;
+        }
         String exprValor = "(" + tipoC(c.destino().tipo()) + ") " + traductor.expr(c.fuente(), f);
         traductor.asignar(c.destino(), exprValor, f);
     }

@@ -4,6 +4,7 @@ import com.example.stack_over_pig2.comun.c3d.programa.CampoC3D;
 import com.example.stack_over_pig2.comun.c3d.programa.ClaseC3D;
 import com.example.stack_over_pig2.comun.c3d.programa.EstructuraC3D;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 // Como se acomodan estructuras y objetos en el heap: offsets de campos y tamanos.
@@ -75,6 +76,19 @@ public class DisposicionObjetos {
             }
         }
         return tam == 0 ? 1 : tam;
+    }
+
+    // Campos arreglo con tamano de una estructura: offset del campo -> cantidad de elementos.
+    public Map<Integer, Integer> arreglosDeEstructura(String nombre) {
+        Map<Integer, Integer> res = new LinkedHashMap<>();
+        EstructuraC3D e = estructuras.get(nombre);
+        if (e == null) return res;
+        int off = 0;
+        for (CampoC3D c : e.campos()) {
+            if (c.tipo().endsWith("[]") && c.tamano() > 0) res.put(off, c.tamano());
+            off += tamanoCampo(c);
+        }
+        return res;
     }
 
     // Tamano de un objeto: atributos del padre mas los propios.
