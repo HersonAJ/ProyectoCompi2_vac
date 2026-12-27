@@ -5,7 +5,6 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.es.LeerConsola;
 import com.example.stack_over_pig2.comun.c3d.emisor.c.ContextoEmision;
 import com.example.stack_over_pig2.comun.c3d.emisor.c.memoria.TraductorOperandos;
 import com.example.stack_over_pig2.comun.c3d.operandos.Operando;
-import com.example.stack_over_pig2.comun.c3d.operandos.Variable;
 import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
 import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
 
@@ -47,16 +46,46 @@ public class EmisorEntradaSalida {
         if (imp.saltoDeLinea()) out.append("    printf(\"%c\", 10);\n");
     }
 
-    // Lee de consola y guarda en una variable local.
+    // Lee de consola y guarda en el destino (variable o temporal).
     public void emitirLeer(LeerConsola leer, FuncionC3D f) {
-        StringBuilder out = ctx.salida();
-        if (leer.destino() instanceof Variable v) {
-            int offset = ctx.marco().offsetDe(v, f);
-            out.append("    ").append(T_DIR).append(" = ").append(P).append(" + ").append(offset).append(";\n");
-            String formato = "%d";
-            if (TiposCanonicos.DECIMAL.equals(v.tipo())) formato = "%f";
-            else if (TiposCanonicos.CARACTER.equals(v.tipo())) formato = "%c";
-            out.append("    scanf(\"").append(formato).append("\", &").append(STACK).append("[(int)").append(T_DIR).append("]);\n");
+        Operando destino = leer.destino();
+        String tipo = destino.tipo();
+        if (TiposCanonicos.TEXTO.equals(tipo)) {
+            leerCadena(destino, f);
+        } else if (TiposCanonicos.CARACTER.equals(tipo)) {
+            linea("t_lee = 0;");
+            linea("scanf(\" %c\", &t_lee);");
+            traductor.asignar(destino, "t_lee", f);
+        } else {
+            linea("t_lee_num = 0;");
+            linea("scanf(\"%f\", &t_lee_num);");
+            String valor = TiposCanonicos.DECIMAL.equals(tipo) ? "t_lee_num" : "(int)t_lee_num";
+            traductor.asignar(destino, valor, f);
         }
+    }
+
+    // Lee una linea caracter por caracter y la guarda en el heap terminada en -1.
+    private void leerCadena(Operando destino, FuncionC3D f) {
+        int n = ctx.nuevaEtiquetaAux();
+        linea("t_concat = " + H + ";");
+        linea("if (scanf(\" %c\", &t_lee) != 1) goto L_leer_fin_" + n + ";");
+        etiqueta("L_leer_" + n);
+        linea("if (t_lee == 10) goto L_leer_fin_" + n + ";");
+        linea("if (t_lee == 13) goto L_leer_fin_" + n + ";");
+        linea(HEAP + "[(int)" + H + "] = t_lee;");
+        linea(H + " = " + H + " + 1;");
+        linea("if (scanf(\"%c\", &t_lee) == 1) goto L_leer_" + n + ";");
+        etiqueta("L_leer_fin_" + n);
+        linea(HEAP + "[(int)" + H + "] = -1;");
+        linea(H + " = " + H + " + 1;");
+        traductor.asignar(destino, "t_concat", f);
+    }
+
+    private void linea(String texto) {
+        ctx.salida().append("    ").append(texto).append("\n");
+    }
+
+    private void etiqueta(String nombre) {
+        ctx.salida().append("  ").append(nombre).append(":\n");
     }
 }

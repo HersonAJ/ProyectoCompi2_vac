@@ -338,7 +338,7 @@ public class ASTBuilder extends YParserBaseVisitor<NodoAST> {
     // 'leer()' como expresión  ->  NodoExpr.Leer
     @Override
     public NodoAST visitExprLeer(YParser.ExprLeerContext ctx) {
-        return new Leer(linea(ctx), columna(ctx));
+        return new com.example.stack_over_pig2.Y.ast.nodos.expr.Leer(linea(ctx), columna(ctx));
     }
 
     // 'romper'  ->  NodoSentencia.Romper

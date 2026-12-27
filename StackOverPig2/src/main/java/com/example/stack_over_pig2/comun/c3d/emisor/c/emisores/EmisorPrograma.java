@@ -62,6 +62,8 @@ public class EmisorPrograma {
         out.append("float ").append(HEAP).append("[100000];\n");
         out.append("float ").append(P).append(";\n");
         out.append("float ").append(H).append(";\n");
+        out.append("char t_lee;\n");       // caracter recien leido
+        out.append("float t_lee_num;\n");  // numero recien leido
 
         if (!declaraciones.temporales().isEmpty()) {
             out.append("float ").append(String.join(", ", declaraciones.temporales())).append(";\n");
