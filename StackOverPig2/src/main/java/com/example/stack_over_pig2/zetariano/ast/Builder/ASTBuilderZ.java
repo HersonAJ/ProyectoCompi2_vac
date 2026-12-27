@@ -66,7 +66,7 @@ public class ASTBuilderZ extends ZParserBaseVisitor<NodoAST> {
         // sin 'extends' la superclase es null
         String superclase = ctx.herencia() != null ? ctx.herencia().ID().getText() : null;
         // una clase solo puede ser public o de paquete (sin modificador)
-        Visibilidad visibilidad = ctx.PUBLIC() != null ? Visibilidad.PUBLICO : Visibilidad.PAQUETE;
+        Visibilidad visibilidad = Visibilidad.PUBLICO;
 
         List<NodoAtributoZ> atributos = new ArrayList<>();
         List<NodoConstructor> constructores = new ArrayList<>();
@@ -599,7 +599,7 @@ public class ASTBuilderZ extends ZParserBaseVisitor<NodoAST> {
 
     /** Sin modificador el miembro es de paquete ('default'); si viene, public/private/protected. */
     private Visibilidad visibilidadDe(ZParser.ModificadorContext ctx) {
-        if (ctx == null) return Visibilidad.PAQUETE;
+        if (ctx == null) return Visibilidad.PUBLICO;
         if (ctx.PUBLIC() != null) return Visibilidad.PUBLICO;
         if (ctx.PRIVATE() != null) return Visibilidad.PRIVADO;
         return Visibilidad.PROTEGIDO;
