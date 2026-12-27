@@ -1,0 +1,64 @@
+package com.example.stack_over_pig2.comun.c3d.emisor.c.emisores;
+
+import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.CargaCampo;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.GuardaCampo;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.NuevoObjeto;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.ReservaEstructura;
+import com.example.stack_over_pig2.comun.c3d.emisor.c.ContextoEmision;
+import com.example.stack_over_pig2.comun.c3d.emisor.c.memoria.DisposicionObjetos;
+import com.example.stack_over_pig2.comun.c3d.emisor.c.memoria.TraductorOperandos;
+import com.example.stack_over_pig2.comun.c3d.programa.ClaseC3D;
+import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
+
+import java.util.Map;
+
+import static com.example.stack_over_pig2.comun.c3d.emisor.c.Nombres.*;
+
+// Estructuras y objetos en el heap: reservar, leer y guardar campos.
+public class EmisorObjetos {
+
+    private final ContextoEmision ctx;
+    private final TraductorOperandos traductor;
+    private final DisposicionObjetos disposicion;
+    private final Map<String, ClaseC3D> clases;
+
+    public EmisorObjetos(ContextoEmision ctx, TraductorOperandos traductor,
+                         DisposicionObjetos disposicion, Map<String, ClaseC3D> clases) {
+        this.ctx = ctx;
+        this.traductor = traductor;
+        this.disposicion = disposicion;
+        this.clases = clases;
+    }
+
+    // Carga de campo: direccion base del objeto + offset del campo.
+    public void emitirCargaCampo(CargaCampo cc, FuncionC3D f) {
+        StringBuilder out = ctx.salida();
+        out.append("    ").append(T_DIR).append(" = ").append(traductor.expr(cc.objeto(), f)).append(" + ").append(disposicion.offsetCampo(cc.objeto().tipo(), cc.campo())).append(";\n");
+        out.append("    ").append(cc.destino().texto()).append(" = ").append(HEAP).append("[(int)").append(T_DIR).append("];\n");
+    }
+
+    public void emitirGuardaCampo(GuardaCampo gc, FuncionC3D f) {
+        StringBuilder out = ctx.salida();
+        out.append("    ").append(T_DIR).append(" = ").append(traductor.expr(gc.objeto(), f)).append(" + ").append(disposicion.offsetCampo(gc.objeto().tipo(), gc.campo())).append(";\n");
+        out.append("    ").append(HEAP).append("[(int)").append(T_DIR).append("] = ").append(traductor.expr(gc.valor(), f)).append(";\n");
+    }
+
+    public void emitirReservaEstructura(ReservaEstructura re, FuncionC3D f) {
+        reservar(disposicion.tamanoEstructura(re.estructura()));
+        traductor.asignar(re.destino(), T_DIR, f);
+    }
+
+    public void emitirNuevoObjeto(NuevoObjeto no, FuncionC3D f) {
+        ClaseC3D clase = clases.get(no.clase());
+        if (clase == null) return;
+        reservar(disposicion.tamanoObjeto(clase));
+        traductor.asignar(no.destino(), T_DIR, f);
+    }
+
+    // Guarda la direccion libre en t_dir y avanza H.
+    private void reservar(int tam) {
+        StringBuilder out = ctx.salida();
+        out.append("    ").append(T_DIR).append(" = ").append(H).append(";\n");
+        out.append("    ").append(H).append(" = ").append(H).append(" + ").append(tam).append(";\n");
+    }
+}

@@ -1,0 +1,101 @@
+package com.example.stack_over_pig2.comun.c3d.emisor.c.emisores;
+
+import com.example.stack_over_pig2.comun.c3d.cuartetas.Cuarteta;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.LlamadaConReceptor;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.LlamadaMetodo;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
+import com.example.stack_over_pig2.comun.c3d.emisor.c.ContextoEmision;
+import com.example.stack_over_pig2.comun.c3d.emisor.c.analisis.RegistroRetornos;
+import com.example.stack_over_pig2.comun.c3d.emisor.c.memoria.TraductorOperandos;
+import com.example.stack_over_pig2.comun.c3d.operandos.Operando;
+import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
+
+import java.util.List;
+import java.util.Map;
+
+import static com.example.stack_over_pig2.comun.c3d.emisor.c.Nombres.*;
+
+// Llamadas, retorno y regreso al punto donde se llamo.
+public class EmisorLlamadas {
+
+    private final ContextoEmision ctx;
+    private final TraductorOperandos traductor;
+    private final RegistroRetornos retornos;
+    private final Map<String, FuncionC3D> funciones;
+
+    public EmisorLlamadas(ContextoEmision ctx, TraductorOperandos traductor,
+                          RegistroRetornos retornos, Map<String, FuncionC3D> funciones) {
+        this.ctx = ctx;
+        this.traductor = traductor;
+        this.retornos = retornos;
+        this.funciones = funciones;
+    }
+
+    public void emitirLlamada(Llamada ll, FuncionC3D f) {
+        emitirProtocolo(ll, ll.funcion(), false, null, ll.argumentos(), ll.destino(), f);
+    }
+
+    public void emitirLlamadaMetodo(LlamadaMetodo lm, FuncionC3D f) {
+        emitirProtocolo(lm, lm.funcion(), true, lm.receptor(), lm.argumentos(), lm.destino(), f);
+    }
+
+    public void emitirLlamadaConReceptor(LlamadaConReceptor lcr, FuncionC3D f) {
+        emitirProtocolo(lcr, lcr.metodo(), true, lcr.receptor(), lcr.argumentos(), lcr.destino(), f);
+    }
+
+    // Marco nuevo: [0] retorno, [1] id de retorno, luego receptor (si hay) y argumentos.
+    private void emitirProtocolo(Cuarteta llamada, String nombre, boolean conReceptor, Operando receptor,
+                                 List<Operando> args, Operando destino, FuncionC3D f) {
+        if (funciones.get(nombre) == null) return;
+        int id = retornos.idDe(llamada);
+        int tamMarcoActual = ctx.marco().tamanoMarco(f);
+        StringBuilder out = ctx.salida();
+
+        int posicion = 2;
+        if (conReceptor) guardarEnMarcoNuevo(tamMarcoActual, posicion++, traductor.expr(receptor, f));
+        for (Operando arg : args) guardarEnMarcoNuevo(tamMarcoActual, posicion++, traductor.expr(arg, f));
+        guardarEnMarcoNuevo(tamMarcoActual, 1, String.valueOf(id));
+
+        out.append("    ").append(P).append(" = ").append(P).append(" + ").append(tamMarcoActual).append(";\n");
+        out.append("    goto ").append(nombre).append(";\n");
+        out.append("  retorno_").append(nombre).append("_").append(id).append(":\n");
+        if (destino != null) {
+            out.append("    ").append(destino.texto()).append(" = ").append(STACK).append("[(int)").append(P).append("];\n");
+        }
+        out.append("    ").append(P).append(" = ").append(P).append(" - ").append(tamMarcoActual).append(";\n");
+    }
+
+    private void guardarEnMarcoNuevo(int tamMarcoActual, int posicion, String valor) {
+        StringBuilder out = ctx.salida();
+        out.append("    ").append(T_BASE).append(" = ").append(P).append(" + ").append(tamMarcoActual).append(";\n");
+        out.append("    ").append(T_P).append(" = ").append(T_BASE).append(" + ").append(posicion).append(";\n");
+        out.append("    ").append(STACK).append("[(int)").append(T_P).append("] = ").append(valor).append(";\n");
+    }
+
+    // Guarda el valor en stack[P] y salta al fin de la funcion.
+    public void emitirRetorno(RetornoFuncion ret, FuncionC3D f) {
+        StringBuilder out = ctx.salida();
+        if (ret.valor() != null) {
+            out.append("    ").append(STACK).append("[(int)").append(P).append("] = ")
+                    .append(traductor.expr(ret.valor(), f)).append(";\n");
+        }
+        out.append("    goto ").append(f.nombre()).append("_fin;\n");
+    }
+
+    // Lee el id de retorno y salta al punto correcto segun el id.
+    public void emitirDispatchRetorno(FuncionC3D f) {
+        StringBuilder out = ctx.salida();
+        List<Integer> ids = retornos.idsDe(f.nombre());
+        if (ids.isEmpty()) {
+            out.append("    goto FIN;\n");
+            return;
+        }
+        out.append("    ").append(T_ID).append(" = ").append(STACK).append("[(int)(").append(P).append(" + 1)];\n");
+        for (int id : ids) {
+            out.append("    if (").append(T_ID).append(" == ").append(id).append(") goto retorno_")
+                    .append(f.nombre()).append("_").append(id).append(";\n");
+        }
+        out.append("    goto FIN;\n");
+    }
+}
