@@ -1,0 +1,71 @@
+
+/* Fondo del editor */
+.code-area {
+    -fx-background-color: #1e1e1e;
+}
+
+.code-area .text {
+    -fx-fill: #d4d4d4;
+}
+
+/* Números de línea */
+.lineno {
+    -fx-background-color: #1e1e1e;
+    -fx-text-fill: #858585;
+    -fx-padding: 0 10px 0 10px;
+    -fx-border-color: transparent #333333 transparent transparent;
+}
+
+/* Palabras reservadas */
+.keyword {
+    -fx-fill: #569cd6;
+    -fx-font-weight: bold;
+}
+
+/* Tipos de datos */
+.type {
+    -fx-fill: #4ec9b0;
+}
+
+/* Funciones */
+.function {
+    -fx-fill: #dcdcaa;
+}
+
+/* Cadenas */
+.string {
+    -fx-fill: #ce9178;
+}
+
+/* Caracteres */
+.character {
+    -fx-fill: #ce9178;
+}
+
+/* Números */
+.number {
+    -fx-fill: #b5cea8;
+}
+
+/* Constantes */
+.constant {
+    -fx-fill: #569cd6;
+}
+
+/* Directivas del preprocesador */
+.preprocessor {
+    -fx-fill: #c586c0;
+}
+
+/* Comentarios */
+.comment {
+    -fx-fill: #6a9955;
+    -fx-font-style: italic;
+}
+
+/* Coincidencias del identificador seleccionado */
+.occurrence {
+    -rtfx-background-color: #665b27;
+    -fx-fill: #ffffff;
+    -fx-font-weight: bold;
+}

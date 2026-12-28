@@ -14,6 +14,11 @@ import javafx.scene.text.Font;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
+import org.fxmisc.richtext.CodeArea;
+import org.fxmisc.richtext.LineNumberFactory;
+import org.fxmisc.richtext.model.StyleSpans;
+import org.fxmisc.richtext.model.StyleSpansBuilder;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -23,16 +28,20 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.Semaphore;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-/**
- * Panel para mostrar el código C generado por el EmisorC.
- * Permite guardarlo como .c, compilarlo con gcc y ejecutar el binario dentro de la app.
- * Recuerda la última ruta guardada: "Compilar" la reutiliza si existe; si no, pregunta.
- */
 public class PanelCodigoC extends BorderPane {
 
-    private final TextArea txtCodigo;
+    // ---------- Editor y consola ----------
+
+    private final CodeArea txtCodigo;
     private final Button btnGuardar;
     private final Button btnCompilar;
     private static final int MAX_SALIDA = 100_000;
@@ -42,15 +51,51 @@ public class PanelCodigoC extends BorderPane {
     private final TextField txtEntrada;
     private Path ejecutableCompilado;
     private Process proceso;
-
-    /** Última ruta donde se guardó el .c (compartida por "Guardar como..." y "Compilar"). */
     private Path ultimaRutaGuardada;
 
+    // ---------- Resaltado de sintaxis C ----------
+
+    private static final Pattern PATRON_C = Pattern.compile(
+            "(?<COMMENT>//[^\\r\\n]*|/\\*[\\s\\S]*?\\*/)"
+                    + "|(?<STRING>\"(?:\\\\.|[^\"\\\\])*\")"
+                    + "|(?<CHAR>'(?:\\\\.|[^'\\\\])*')"
+                    + "|(?<PREPROCESSOR>^[ \\t]*#.*$)"
+                    + "|(?<NUMBER>\\b(?:0[xX][0-9a-fA-F]+|"
+                    + "\\d+(?:\\.\\d*)?(?:[eE][+-]?\\d+)?)[fFuUlL]*\\b)"
+                    + "|(?<KEYWORD>\\b(?:auto|break|case|const|continue|"
+                    + "default|do|else|enum|extern|for|goto|if|register|"
+                    + "return|sizeof|static|struct|switch|typedef|union|"
+                    + "volatile|while|inline|restrict)\\b)"
+                    + "|(?<TYPE>\\b(?:void|char|short|int|long|float|"
+                    + "double|signed|unsigned|_Bool|_Complex)\\b)"
+                    + "|(?<CONSTANT>\\b(?:NULL|true|false|EOF)\\b)"
+                    + "|(?<FUNCTION>\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\())",
+            Pattern.MULTILINE
+    );
+
+    private static final Pattern PATRON_IDENTIFICADOR =
+            Pattern.compile("\\b[A-Za-z_][A-Za-z0-9_]*\\b");
+
+    private static final Pattern PATRON_IDENTIFICADOR_SIMPLE =
+            Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
+
     public PanelCodigoC() {
-        txtCodigo = crearAreaTerminal("Aún no hay código C generado.");
+
+
+        txtCodigo = crearEditorCodigo();
+
+        var css = getClass().getResource("codigo-c.css");
+        //System.out.println("Ruta CSS: "  + css);
+        if (css == null) {
+            System.out.println("Error: no se encontro el codigo-c.css");
+        } else {
+            txtCodigo.getStylesheets().add(css.toExternalForm());
+        }
+
+        //txtCodigo = crearEditorCodigo();
+
         btnGuardar = crearBoton("Guardar como...", "#388E3C");
         btnCompilar = crearBoton("Compilar", "#1976D2");
-        // CAMBIO
         btnEjecutar = crearBoton("Ejecutar", "#F57C00");
         btnDetener = crearBoton("Detener", "#C62828");
         btnEjecutar.setDisable(true);
@@ -68,7 +113,7 @@ public class PanelCodigoC extends BorderPane {
         txtEntrada.setOnAction(e -> enviarEntrada());
 
         ToolBar barra = new ToolBar(btnGuardar, btnCompilar, btnEjecutar, btnDetener);
-        barra.setStyle("-fx-background-color: #252526; -fx-border-color: transparent;");
+        barra.setStyle("-fx-background-color: #252526;" + "-fx-border-color: transparent;");
 
         BorderPane consola = new BorderPane(txtSalida);
         consola.setBottom(txtEntrada);
@@ -81,7 +126,208 @@ public class PanelCodigoC extends BorderPane {
         setCenter(division);
     }
 
-    // ---------- Construcción de componentes ----------
+    // =========================================================
+    // EDITOR DE C
+    // =========================================================
+
+    private CodeArea crearEditorCodigo() {
+
+        CodeArea area = new CodeArea();
+
+        area.setEditable(false);
+        area.setWrapText(false);
+
+        area.setParagraphGraphicFactory(
+                LineNumberFactory.get(area)
+        );
+
+        area.setStyle(
+                "-fx-font-family: 'Consolas', 'Monospaced';" +
+                        "-fx-font-size: 13px;" +
+                        "-fx-background-color: #1e1e1e;"
+        );
+
+        // Carga el archivo CSS del editor.
+        var css = getClass().getResource("codigo-c.css");
+
+        if (css != null) {
+            area.getStylesheets().add(css.toExternalForm());
+        }
+
+        // Resalta coincidencias al mover el cursor.
+        area.caretPositionProperty().addListener(
+                (obs, anterior, actual) -> aplicarResaltado()
+        );
+
+        // También actualiza el resaltado al cambiar la selección.
+        area.selectionProperty().addListener(
+                (obs, anterior, actual) -> aplicarResaltado()
+        );
+
+        return area;
+    }
+
+    /**
+     * Calcula los estilos de sintaxis y las coincidencias
+     * del identificador situado bajo el cursor.
+     */
+    private void aplicarResaltado() {
+
+
+
+        String codigo = txtCodigo.getText();
+
+        if (codigo == null || codigo.isEmpty()) {
+            return;
+        }
+
+        if (codigo == null || codigo.isEmpty()) {
+            txtCodigo.setStyleSpans(
+                    0,
+                    new StyleSpansBuilder<java.util.Collection<String>>()
+                            .create()
+            );
+            return;
+        }
+
+        String[] estilos = new String[codigo.length()];
+
+        Arrays.fill(estilos, "");
+
+        // 1. Resaltado de sintaxis.
+        Matcher matcher = PATRON_C.matcher(codigo);
+
+        while (matcher.find()) {
+
+            String estilo = null;
+
+            if (matcher.group("COMMENT") != null) {
+                estilo = "comment";
+            } else if (matcher.group("STRING") != null) {
+                estilo = "string";
+            } else if (matcher.group("CHAR") != null) {
+                estilo = "character";
+            } else if (matcher.group("PREPROCESSOR") != null) {
+                estilo = "preprocessor";
+            } else if (matcher.group("NUMBER") != null) {
+                estilo = "number";
+            } else if (matcher.group("KEYWORD") != null) {
+                estilo = "keyword";
+            } else if (matcher.group("TYPE") != null) {
+                estilo = "type";
+            } else if (matcher.group("CONSTANT") != null) {
+                estilo = "constant";
+            } else if (matcher.group("FUNCTION") != null) {
+                estilo = "function";
+            }
+
+            if (estilo != null) {
+                for (int i = matcher.start(); i < matcher.end(); i++) {
+                    estilos[i] = estilo;
+                }
+            }
+        }
+
+        // 2. Identificar la palabra bajo el cursor.
+        int inicio = -1;
+        int fin = -1;
+
+        int posicion = txtCodigo.getCaretPosition();
+
+        if (posicion > 0 && posicion == codigo.length()) {
+            posicion--;
+        }
+
+        if (posicion >= 0 && posicion < codigo.length()) {
+
+            if (!esCaracterIdentificador(codigo.charAt(posicion))
+                    && posicion > 0
+                    && esCaracterIdentificador(codigo.charAt(posicion - 1))) {
+                posicion--;
+            }
+
+            if (esCaracterIdentificador(codigo.charAt(posicion))) {
+
+                inicio = posicion;
+                fin = posicion + 1;
+
+                while (inicio > 0
+                        && esCaracterIdentificador(codigo.charAt(inicio - 1))) {
+                    inicio--;
+                }
+
+                while (fin < codigo.length()
+                        && esCaracterIdentificador(codigo.charAt(fin))) {
+                    fin++;
+                }
+            }
+        }
+
+        // 3. Resaltar todas las coincidencias exactas.
+        if (inicio >= 0 && fin > inicio) {
+
+            String identificador = codigo.substring(inicio, fin);
+
+            if (PATRON_IDENTIFICADOR_SIMPLE
+                    .matcher(identificador).matches()) {
+
+                Matcher coincidencias =
+                        PATRON_IDENTIFICADOR.matcher(codigo);
+
+                while (coincidencias.find()) {
+
+                    if (coincidencias.group().equals(identificador)) {
+
+                        for (int i = coincidencias.start();
+                             i < coincidencias.end(); i++) {
+
+                            estilos[i] = estilos[i].isEmpty()
+                                    ? "occurrence"
+                                    : estilos[i] + " occurrence";
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Construir los StyleSpans agrupando estilos iguales.
+        StyleSpansBuilder<java.util.Collection<String>> builder =
+                new StyleSpansBuilder<>();
+
+        int inicioGrupo = 0;
+
+        while (inicioGrupo < estilos.length) {
+
+            String estiloActual = estilos[inicioGrupo];
+
+            int finGrupo = inicioGrupo + 1;
+
+            while (finGrupo < estilos.length
+                    && estilos[finGrupo].equals(estiloActual)) {
+                finGrupo++;
+            }
+
+            java.util.Collection<String> clases =
+                    estiloActual.isEmpty()
+                            ? Collections.emptyList()
+                            : Arrays.asList(estiloActual.split(" "));
+
+            builder.add(clases, finGrupo - inicioGrupo);
+
+            inicioGrupo = finGrupo;
+        }
+
+        txtCodigo.setStyleSpans(0, builder.create());
+    }
+
+    private boolean esCaracterIdentificador(char c) {
+
+        return Character.isLetterOrDigit(c) || c == '_';
+    }
+
+    // =========================================================
+    // CONSTRUCCIÓN DE COMPONENTES
+    // =========================================================
 
     private TextArea crearAreaTerminal(String prompt) {
         TextArea area = new TextArea();
@@ -111,8 +357,8 @@ public class PanelCodigoC extends BorderPane {
 
         area.skinProperty().addListener((obs, viejo, nuevo) -> aplicarEstilos.run());
         area.sceneProperty().addListener((obs, vieja, nueva) -> {
-            if (nueva != null) javafx.application.Platform.runLater(aplicarEstilos);
-        });
+            if (nueva != null) {Platform.runLater(aplicarEstilos);
+            }});
 
         return area;
     }
@@ -188,7 +434,6 @@ public class PanelCodigoC extends BorderPane {
         ejecutableCompilado = null;
         btnEjecutar.setDisable(true);
 
-        // 1. Resolver la ruta del .c: reutilizar la última guardada si existe; si no, preguntar.
         Path archivoC;
         if (ultimaRutaGuardada != null && Files.exists(ultimaRutaGuardada)) {
             archivoC = ultimaRutaGuardada;
@@ -210,7 +455,6 @@ public class PanelCodigoC extends BorderPane {
             }
         }
 
-        // 2. Calcular la ruta del ejecutable: mismo nombre sin .c
         Path ejecutable = rutaEjecutable(archivoC);
 
         Task<ResultadoGcc> task = new Task<>() {
@@ -287,14 +531,42 @@ public class PanelCodigoC extends BorderPane {
         return archivoC.resolveSibling(nombre);
     }
 
+    // =========================================================
+    // EJECUCIÓN DEL PROGRAMA
+    // =========================================================
+
     private void ejecutar() {
         if (ejecutableCompilado == null) return;
         detener();
         txtSalida.clear();
 
         try {
-            ProcessBuilder pb = new ProcessBuilder(ejecutableCompilado.toAbsolutePath().toString());
-            pb.directory(ejecutableCompilado.toAbsolutePath().getParent().toFile());
+            ProcessBuilder pb;
+
+            boolean linux = System.getProperty("os.name", "")
+                    .toLowerCase().contains("linux");
+
+            if (linux) {
+
+                pb = new ProcessBuilder(
+                        "stdbuf",
+                        "-o0",
+                        "-e0",
+                        ejecutableCompilado.toAbsolutePath().toString()
+                );
+
+            } else {
+
+                pb = new ProcessBuilder(
+                        ejecutableCompilado.toAbsolutePath().toString()
+                );
+            }
+
+            pb.directory(
+                    ejecutableCompilado.toAbsolutePath()
+                            .getParent().toFile()
+            );
+
             pb.redirectErrorStream(true);
             proceso = pb.start();
         } catch (IOException ex) {
@@ -312,7 +584,6 @@ public class PanelCodigoC extends BorderPane {
         hilo.start();
     }
 
-    /** Corre en un hilo aparte: pasa la salida del programa a la consola. */
     private void leerSalida(Process p) {
         Semaphore turno = new Semaphore(1);
         try (Reader lector = new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8)) {
@@ -343,7 +614,10 @@ public class PanelCodigoC extends BorderPane {
     private void agregarSalida(String texto) {
         txtSalida.appendText(texto);
         int exceso = txtSalida.getLength() - MAX_SALIDA;
-        if (exceso > 0) txtSalida.deleteText(0, exceso);
+
+        if (exceso > 0) {
+            txtSalida.deleteText(0, exceso);
+        }
     }
 
     private void enviarEntrada() {
@@ -370,9 +644,10 @@ public class PanelCodigoC extends BorderPane {
         txtEntrada.setDisable(true);
     }
 
-    // ---------- Modal ----------
+    // =========================================================
+    // MODAL
+    // =========================================================
 
-    /** Muestra un Alert modal. 'detalle' puede ser null o vacío. */
     private void mostrarModal(String encabezado, String detalle) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Código C");
@@ -386,16 +661,29 @@ public class PanelCodigoC extends BorderPane {
             area.setPrefColumnCount(40);
             alert.getDialogPane().setContent(area);
         }
-        Window ventana = getScene() != null ? getScene().getWindow() : null;
-        if (ventana != null) alert.initOwner(ventana);
+
+        Window ventana = getScene() != null
+                ? getScene().getWindow()
+                : null;
+
+        if (ventana != null) {
+            alert.initOwner(ventana);
+        }
+
         alert.showAndWait();
     }
 
+    // =========================================================
+    // MÉTODOS PÚBLICOS
+    // =========================================================
 
-    /** Muestra el código C generado. null o vacío limpia el área. */
     public void setCodigo(String codigo) {
-        txtCodigo.setText(codigo == null ? "" : codigo);
-        txtCodigo.positionCaret(0);
+
+        txtCodigo.replaceText(codigo == null ? "" : codigo);
+
+        aplicarResaltado();
+
+        txtCodigo.moveTo(0);
     }
 
     public String getCodigo() {
@@ -409,5 +697,6 @@ public class PanelCodigoC extends BorderPane {
         txtSalida.clear();
         txtCodigo.clear();
         ultimaRutaGuardada = null;
+        aplicarResaltado();
     }
 }
