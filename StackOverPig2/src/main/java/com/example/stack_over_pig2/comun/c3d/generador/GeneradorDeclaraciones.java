@@ -71,22 +71,48 @@ public class GeneradorDeclaraciones {
     }
 
     public void estructura(String tipoEstructura, String nombre, List<NodoExprComun> inicializacion) {
-        EstructuraC3D def = campos.estructura(tipoEstructura).orElseThrow(() ->
-                new IllegalStateException("C3D: estructura no encontrada: " + tipoEstructura));
-        List<Operando> valores = evaluar(inicializacion);
-
+        EstructuraC3D def = definicion(tipoEstructura);
+        List<? extends NodoExprComun> valores = inicializacion == null ? List.of() : inicializacion;
+        if (def.campos().size() > 1 && valores.size() == 1 && valores.get(0) instanceof ListaLiteralP l) {
+            valores = l.elementos();
+        }
         Variable v = cuerpo.nombres().declarar(nombre, tipoEstructura);
         cuerpo.emitir(new ReservaEstructura(v, tipoEstructura));
+        llenar(v, def, valores);
+    }
 
+
+    private EstructuraC3D definicion(String tipo) {
+        return campos.estructura(tipo).orElseThrow(() ->
+                new IllegalStateException("C3D: estructura no encontrada: " + tipo));
+    }
+
+    // Guarda cada valor en su campo; una lista anidada llena la estructura o el arreglo de ese campo.
+    private void llenar(Operando destino, EstructuraC3D def, List<? extends NodoExprComun> valores) {
         for (int i = 0; i < valores.size() && i < def.campos().size(); i++) {
             CampoC3D campo = def.campos().get(i);
+            NodoExprComun valor = valores.get(i);
             if (campo.tipo().endsWith("[]")) {
                 String elemento = campo.tipo().substring(0, campo.tipo().length() - 2);
                 Temporal dentro = cuerpo.nuevoTemporal(campo.tipo());
-                cuerpo.emitir(new CargaCampo(dentro, v, campo.nombre()));
-                CopiadorArreglos.copiar(cuerpo, dentro, valores.get(i), campo.tamano(), elemento);
+                cuerpo.emitir(new CargaCampo(dentro, destino, campo.nombre()));
+                if (valor instanceof ListaLiteralP lista) {
+                    int j = 0;
+                    for (NodoExprComun e : lista.elementos()) {
+                        cuerpo.emitir(new GuardaElemento(dentro, new Literal(j++, TiposCanonicos.ENTERO),
+                                ConversorTipos.a(cuerpo, expresiones.generar(e), elemento)));
+                    }
+                } else {
+                    CopiadorArreglos.copiar(cuerpo, dentro, expresiones.generar(valor), campo.tamano(), elemento);
+                }
+            } else if (valor instanceof ListaLiteralP lista) {
+                Temporal interna = cuerpo.nuevoTemporal(campo.tipo());
+                cuerpo.emitir(new ReservaEstructura(interna, campo.tipo()));
+                llenar(interna, definicion(campo.tipo()), lista.elementos());
+                cuerpo.emitir(new GuardaCampo(destino, campo.nombre(), interna));
             } else {
-                cuerpo.emitir(new GuardaCampo(v, campo.nombre(), ConversorTipos.a(cuerpo, valores.get(i), campo.tipo())));
+                cuerpo.emitir(new GuardaCampo(destino, campo.nombre(),
+                        ConversorTipos.a(cuerpo, expresiones.generar(valor), campo.tipo())));
             }
         }
     }
