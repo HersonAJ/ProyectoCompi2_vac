@@ -29,6 +29,7 @@ public class EmisorPrograma {
         this.llamadas = llamadas;
     }
 
+    // Archivo C completo. Ej: #include; float stack[100000]; float heap[100000]; float P,H; decl temporales/extras/d_vars/literales; int main(){P=0;H=0;literales;main;goto FIN; funciones como etiquetas; FIN:return 0;}
     public void emitir(ProgramaC3D programa, Map<String, FuncionC3D> funciones) {
         StringBuilder out = ctx.salida();
         emitirCabecera();

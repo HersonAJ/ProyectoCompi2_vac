@@ -19,6 +19,7 @@ public class EmisorConversionCadena {
         this.traductor = traductor;
     }
 
+    // Convierte número/char/bool a cadena en heap. Ej: 42 → heap[H]=52;H++;heap[H]=50;H++;heap[H]=-1;H++; destino=t_concat.
     public void emitir(Conversion c, FuncionC3D f) {
         String valor = traductor.expr(c.fuente(), f);
         String tipo = c.fuente().tipo();
@@ -35,6 +36,7 @@ public class EmisorConversionCadena {
         traductor.asignar(c.destino(), "t_concat", f);
     }
 
+    // Entero: signo + dígitos. Ej: 42 → "42".
     private void entero(String valor) {
         int n = ctx.nuevaEtiquetaAux();
         linea("t_num = (int)(" + valor + ");");
@@ -43,7 +45,7 @@ public class EmisorConversionCadena {
         escribirDigitos("L_num_" + n);
     }
 
-    // Parte entera, punto y 6 decimales (igual que %f).
+    // Decimal: parte entera + '.' + 6 decimales. Ej: 3.14 → "3.140000".
     private void decimal(String valor) {
         int n = ctx.nuevaEtiquetaAux();
         linea("t_num = " + valor + ";");
@@ -62,7 +64,7 @@ public class EmisorConversionCadena {
         escribirDigitos("L_dec_" + n);
     }
 
-    // Si es negativo escribe '-' y trabaja con el positivo.
+    // Signo: si negativo escribe '-' y niega. Ej: -5 → '-', t_num=5.
     private void signo(int n) {
         linea("if (t_num >= 0) goto L_pos_" + n + ";");
         guardarCaracter("45");
@@ -70,7 +72,7 @@ public class EmisorConversionCadena {
         etiqueta("L_pos_" + n);
     }
 
-    // Deja en t_div la potencia de 10 del primer digito.
+    // Potencia de 10 del primer dígito. Ej: 42 → t_div=10.
     private void buscarDivisor(int n) {
         linea("t_div = 1;");
         etiqueta("L_div_" + n);
@@ -80,7 +82,7 @@ public class EmisorConversionCadena {
         etiqueta("L_div_fin_" + n);
     }
 
-    // Ciclo que guarda un digito por vuelta, de izquierda a derecha.
+    // Bucle que escribe dígitos. Ej: 42 → '4','2'.
     private void escribirDigitos(String nombre) {
         etiqueta(nombre);
         linea("t_dig = (int)t_num / (int)t_div % 10;");
@@ -89,6 +91,7 @@ public class EmisorConversionCadena {
         linea("if (t_div > 0) goto " + nombre + ";");
     }
 
+    // Guarda carácter en heap. Ej: heap[H]=48+t_dig; H++.
     private void guardarCaracter(String valor) {
         linea(HEAP + "[(int)" + H + "] = " + valor + ";");
         linea(H + " = " + H + " + 1;");

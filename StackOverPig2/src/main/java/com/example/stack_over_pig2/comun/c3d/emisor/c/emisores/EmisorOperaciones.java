@@ -20,10 +20,12 @@ public class EmisorOperaciones {
         this.aCadena = aCadena;
     }
 
+    // Asignación. x = 5 → d_x = P + 4; stack[(int)d_x] = 5.
     public void emitirAsignacion(AsignacionVariable a, FuncionC3D f) {
         traductor.asignar(a.destino(), traductor.expr(a.valor(), f), f);
     }
 
+    // Binaria. t1 = a + b → t1 = a + b; t1 = a % b → t1 = (int)(a) % (int)(b).
     public void emitirBinaria(OperacionBinaria b, FuncionC3D f) {
         String izq = traductor.expr(b.izquierda(), f);
         String der = traductor.expr(b.derecha(), f);
@@ -34,10 +36,12 @@ public class EmisorOperaciones {
         traductor.asignar(b.destino(), izq + " " + b.operador() + " " + der, f);
     }
 
+    // Unaria. t1 = -x → t1 = -stack[(int)(P + 4)].
     public void emitirUnaria(OperacionUnaria u, FuncionC3D f) {
         traductor.asignar(u.destino(), u.operador() + traductor.expr(u.operando(), f), f);
     }
 
+    // Conversión.  int→float: (float)x; texto→texto: (float)dir; no-texto→texto: delega a EmisorConversionCadena.
     public void emitirConversion(Conversion c, FuncionC3D f) {
         // Hacia texto no basta un cast: hay que construir la cadena en el heap.
         if (TiposCanonicos.TEXTO.equals(c.destino().tipo())

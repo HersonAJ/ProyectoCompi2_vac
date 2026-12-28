@@ -31,7 +31,7 @@ public class EmisorTexto {
         this.analizador = analizador;
     }
 
-    // Cada texto distinto recibe un nombre lit_tN para reservarlo en el heap.
+    // Recorre programa y asigna nombre a cada literal de texto distinto.  "hola" → lit_t0, "mundo" → lit_t1.
     public void reservarLiteralesTexto(ProgramaC3D programa) {
         Set<String> textos = new LinkedHashSet<>();
         for (FuncionC3D f : programa.funciones()) {
@@ -47,7 +47,7 @@ public class EmisorTexto {
         for (String texto : textos) ctx.literalesTexto().put(texto, "lit_t" + n++);
     }
 
-    // Reserva cada literal de texto en el heap y guarda su direccion en lit_tN.
+    // Reserva literales en heap  lit_t0 = H; heap[H]=104; H++; ...; heap[H]=-1; H++.
     public void emitirReservaLiteralesTexto() {
         StringBuilder out = ctx.salida();
         if (ctx.literalesTexto().isEmpty()) return;
@@ -64,7 +64,7 @@ public class EmisorTexto {
         }
     }
 
-    // Concatenacion de textos con un bucle inline que recorre ambos en el heap.
+    // Concatena dos cadenas en heap  t_concat=H; recorre izq; recorre der; heap[H]=-1; H++; destino=t_concat.
     public void emitirConcatenar(Concatenar c, FuncionC3D f) {
         StringBuilder out = ctx.salida();
         int n = ctx.nuevaEtiquetaAux();
@@ -93,7 +93,7 @@ public class EmisorTexto {
         traductor.asignar(c.destino(), tDest, f);
     }
 
-    // Comparacion de textos con un bucle inline que recorre ambos en el heap.
+    // Compara dos cadenas carácter a carácter.  t_cmp=1 si iguales, 0 si distintas; destino=t_cmp.
     public void emitirCompararTexto(CompararTexto c, FuncionC3D f) {
         StringBuilder out = ctx.salida();
         int n = ctx.nuevaEtiquetaAux();

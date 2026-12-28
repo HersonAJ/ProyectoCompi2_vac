@@ -18,7 +18,7 @@ public class DisposicionObjetos {
         this.clases = clases;
     }
 
-    // Posiciones que ocupa un campo (un arreglo con tamano guarda ademas su largo).
+    // Offset de un campo.  offsetCampo("Punto", "y") → 1.
     private int tamanoCampo(CampoC3D c) {
         return c.tipo().endsWith("[]") ? (c.tamano() > 0 ? c.tamano() + 1 : 1) : 1;
     }

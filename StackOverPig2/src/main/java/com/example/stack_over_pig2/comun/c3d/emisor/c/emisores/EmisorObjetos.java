@@ -30,19 +30,21 @@ public class EmisorObjetos {
         this.clases = clases;
     }
 
-    // Carga de campo: direccion base del objeto + offset del campo.
+    // Carga campo. Ej: t_dir=obj+offset; destino=heap[t_dir].
     public void emitirCargaCampo(CargaCampo cc, FuncionC3D f) {
         StringBuilder out = ctx.salida();
         out.append("    ").append(T_DIR).append(" = ").append(traductor.expr(cc.objeto(), f)).append(" + ").append(disposicion.offsetCampo(cc.objeto().tipo(), cc.campo())).append(";\n");
         out.append("    ").append(cc.destino().texto()).append(" = ").append(HEAP).append("[(int)").append(T_DIR).append("];\n");
     }
 
+    // Guarda campo. Ej: t_dir=obj+offset; heap[t_dir]=val.
     public void emitirGuardaCampo(GuardaCampo gc, FuncionC3D f) {
         StringBuilder out = ctx.salida();
         out.append("    ").append(T_DIR).append(" = ").append(traductor.expr(gc.objeto(), f)).append(" + ").append(disposicion.offsetCampo(gc.objeto().tipo(), gc.campo())).append(";\n");
         out.append("    ").append(HEAP).append("[(int)").append(T_DIR).append("] = ").append(traductor.expr(gc.valor(), f)).append(";\n");
     }
 
+    // Reserva estructura. Ej: t_dir=H; H+=tam; por cada arreglo fijo: heap[t_dir+off]=H; heap[H]=tam; H+=tam+1; destino=t_dir.
     public void emitirReservaEstructura(ReservaEstructura re, FuncionC3D f) {
         reservar(disposicion.tamanoEstructura(re.estructura()));
         crearArreglosDeCampos(re.estructura());
@@ -60,6 +62,7 @@ public class EmisorObjetos {
         });
     }
 
+    // Nuevo objeto. Ej: t_dir=H; H+=tamObjeto; destino=t_dir.
     public void emitirNuevoObjeto(NuevoObjeto no, FuncionC3D f) {
         ClaseC3D clase = clases.get(no.clase());
         if (clase == null) return;

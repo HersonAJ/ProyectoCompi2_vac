@@ -46,6 +46,8 @@ public class EmisorC2 {
     private final EmisorPrograma emisorPrograma =
             new EmisorPrograma(ctx, declaraciones, despachador, texto, llamadas);
 
+
+    // ProgramaC3D → archivo C completo  main con P=0,H=0; reserva literales; goto FIN; funciones como etiquetas.
     public String emitir(ProgramaC3D programa) {
         for (FuncionC3D f : programa.funciones()) funciones.put(f.nombre(), f);
         for (EstructuraC3D e : programa.estructuras()) estructuras.put(e.nombre(), e);

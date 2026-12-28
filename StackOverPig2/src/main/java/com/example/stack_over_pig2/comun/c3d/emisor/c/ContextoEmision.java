@@ -17,6 +17,7 @@ public class ContextoEmision {
         this.marco = marco;
     }
 
+    // Buffer de salida. ctx.salida().append("x = 1;\n").
     public StringBuilder salida() { return salida; }
 
     public Map<String, String> literalesTexto() { return literalesTexto; }

@@ -20,7 +20,7 @@ public class EmisorArreglos {
         this.traductor = traductor;
     }
 
-    // Reserva un arreglo en el heap: primero el tamano, luego los elementos.
+    // Reserva arreglo en heap. Ej: t_dir=H; heap[H]=tam; H++; destino=t_dir; H+=tam.
     public void emitirNuevoArreglo(NuevoArreglo na, FuncionC3D f) {
         StringBuilder out = ctx.salida();
         out.append("    ").append(T_DIR).append(" = ").append(H).append(";\n");
@@ -30,6 +30,7 @@ public class EmisorArreglos {
         out.append("    ").append(H).append(" = ").append(H).append(" + ").append(traductor.expr(na.tamano(), f)).append(";\n");
     }
 
+    // Carga elemento. Ej: t_idx=ind; t_dir=arr+1+t_idx; destino=heap[t_dir].
     public void emitirCargaElemento(CargaElemento ce, FuncionC3D f) {
         StringBuilder out = ctx.salida();
         out.append("    ").append(T_IDX).append(" = ").append(traductor.expr(ce.indice(), f)).append(";\n");
@@ -37,6 +38,7 @@ public class EmisorArreglos {
         out.append("    ").append(ce.destino().texto()).append(" = ").append(HEAP).append("[(int)").append(T_DIR).append("];\n");
     }
 
+    // Guarda elemento. Ej: t_idx=ind; t_dir=arr+1+t_idx; heap[t_dir]=val.
     public void emitirGuardaElemento(GuardaElemento ge, FuncionC3D f) {
         StringBuilder out = ctx.salida();
         out.append("    ").append(T_IDX).append(" = ").append(traductor.expr(ge.indice(), f)).append(";\n");

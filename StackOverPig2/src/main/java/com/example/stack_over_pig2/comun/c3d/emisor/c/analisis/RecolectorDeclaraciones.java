@@ -25,6 +25,7 @@ public class RecolectorDeclaraciones {
         this.analizador = analizador;
     }
 
+    // Junta nombres a declarar al inicio del C.  temporales [t0,t1], dVariables [d_x,d_y], extras fijos.
     public void recolectar(ProgramaC3D programa) {
         for (FuncionC3D f : programa.funciones()) {
             for (Cuarteta c : f.cuartetas()) {

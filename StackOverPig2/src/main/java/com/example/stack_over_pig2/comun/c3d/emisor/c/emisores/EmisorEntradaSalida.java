@@ -21,7 +21,7 @@ public class EmisorEntradaSalida {
         this.traductor = traductor;
     }
 
-    // Imprime un valor (las cadenas caracter por caracter), con salto de linea opcional.
+    // Imprimir. Ej: texto → bucle printf("%c"); decimal → printf("%f"); char → printf("%c"); otro → printf("%d", (int)x); newline → printf("%c", 10).
     public void emitirImprimir(ImprimirConsola imp, FuncionC3D f) {
         StringBuilder out = ctx.salida();
         Operando valor = imp.valor();
@@ -46,7 +46,7 @@ public class EmisorEntradaSalida {
         if (imp.saltoDeLinea()) out.append("    printf(\"%c\", 10);\n");
     }
 
-    // Lee de consola y guarda en el destino (variable o temporal).
+    // Leer. Ej: texto → bucle scanf(" %c") hasta LF/CR, guarda en heap con -1; char → scanf(" %c"); otro → scanf("%f") y cast.
     public void emitirLeer(LeerConsola leer, FuncionC3D f) {
         Operando destino = leer.destino();
         String tipo = destino.tipo();

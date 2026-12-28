@@ -30,6 +30,7 @@ import java.util.List;
 // Responde que operandos y que variables usa cada cuarteta.
 public class AnalizadorOperandos {
 
+    // Devuelve todos los operandos de una cuarteta en orden: destino primero, luego fuentes t1 = x + 2 → [t1, x, 2]
     public List<Operando> operandosDe(Cuarteta c) {
         List<Operando> res = new ArrayList<>();
         if (c instanceof AsignacionVariable a) { res.add(a.destino()); res.add(a.valor()); }
@@ -60,6 +61,7 @@ public class AnalizadorOperandos {
     }
 
     // Las variables son los operandos de tipo Variable, en el mismo orden.
+    // Solo las variables de la cuarteta.  t1 = x + 2 → [x]
     public List<Variable> variablesDe(Cuarteta c) {
         List<Variable> res = new ArrayList<>();
         for (Operando op : operandosDe(c)) {

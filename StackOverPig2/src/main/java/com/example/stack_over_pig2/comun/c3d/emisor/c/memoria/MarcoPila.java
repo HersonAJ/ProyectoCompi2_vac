@@ -18,7 +18,7 @@ public class MarcoPila {
         this.analizador = analizador;
     }
 
-    // Calcula el offset de cada variable local dentro del marco de la funcion.
+    // Calcula offsets de locales de una función.  foo(a,b) con locales x,y → a=2,b=3,x=4,y=5.
     public void calcularOffsetsLocales(FuncionC3D f) {
         Map<String, Integer> offsets = new LinkedHashMap<>();
         boolean esMain = "main".equals(f.nombre());
@@ -33,7 +33,7 @@ public class MarcoPila {
         offsetsLocales.put(f.nombre(), offsets);
     }
 
-    // Tamano del marco de una funcion: parametros + locales.
+    // Tamaño total del marco.  foo(a,b) con x,y → 6 celdas.
     public int tamanoMarco(FuncionC3D f) {
         boolean esMain = "main".equals(f.nombre());
         int base = esMain ? 0 : 2 + f.parametros().size();
@@ -43,7 +43,7 @@ public class MarcoPila {
         return max;
     }
 
-    // Offset de una variable local o parametro dentro del marco de la funcion.
+    // Offset de una variable o parámetro. offsetDe(a, foo) → 2; offsetDe(x, foo) → 4.
     public int offsetDe(Variable v, FuncionC3D f) {
         boolean esMain = "main".equals(f.nombre());
         if (!esMain) {

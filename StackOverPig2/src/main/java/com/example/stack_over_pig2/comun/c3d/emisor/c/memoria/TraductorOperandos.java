@@ -19,7 +19,7 @@ public class TraductorOperandos {
         this.ctx = ctx;
     }
 
-    // Convierte un operando a una expresion C (literal, temporal o acceso a stack).
+    // Operando → expresión C.  Literal 5 → "5"; Temporal t0 → "t0"; Variable x (offset 4) → "stack[(int)(P + 4)]"; Literal "hola" → "lit_t0".
     public String expr(Operando op, FuncionC3D f) {
         if (op instanceof Literal lit) {
             if (TiposCanonicos.TEXTO.equals(lit.tipo())) {
@@ -45,7 +45,7 @@ public class TraductorOperandos {
         return op.texto();
     }
 
-    // Guarda una expresion en una variable (stack) o en un temporal.
+    // Asigna expr a destino Variable x (offset 4) → "d_x = P + 4; stack[(int)d_x] = expr;"; Temporal t0 → "t0 = expr;".
     public void asignar(Operando destino, String exprValor, FuncionC3D f) {
         StringBuilder out = ctx.salida();
         if (destino instanceof Variable v) {

@@ -35,6 +35,7 @@ public class EmisorLlamadas {
         this.funciones = funciones;
     }
 
+    // Llamada normal.  guarda temporales vivos; pone args en marco nuevo; P+=tam; goto foo; retorno_foo_1: ...
     public void emitirLlamada(Llamada ll, FuncionC3D f) {
         emitirProtocolo(ll, ll.funcion(), false, null, ll.argumentos(), ll.destino(), f);
     }
@@ -90,7 +91,7 @@ public class EmisorLlamadas {
         out.append("    ").append(STACK).append("[(int)").append(T_P).append("] = ").append(valor).append(";\n");
     }
 
-    // Guarda el valor en stack[P] y salta al fin de la funcion.
+    // Retorno de función.  stack[P] = valor; goto foo_fin.
     public void emitirRetorno(RetornoFuncion ret, FuncionC3D f) {
         StringBuilder out = ctx.salida();
         if (ret.valor() != null) {

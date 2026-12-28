@@ -20,6 +20,7 @@ public class RegistroRetornos {
     private final Map<String, List<Integer>> idsDeFuncion = new LinkedHashMap<>();
     private int siguienteIdRetorno = 1;
 
+    // Asigna id único a cada llamada.  Llamada(foo) → id=1; Llamada(bar) → id=2.
     public void registrar(ProgramaC3D programa) {
         for (FuncionC3D f : programa.funciones()) {
             for (Cuarteta c : f.cuartetas()) {
@@ -36,6 +37,7 @@ public class RegistroRetornos {
         idsDeFuncion.computeIfAbsent(funcion, k -> new ArrayList<>()).add(id);
     }
 
+    // Id de una llamada concreta  idDe(llamadaFoo) → 1; idDe(noLlamada) → 0.
     public int idDe(Cuarteta llamada) { return idDeLlamada.getOrDefault(llamada, 0); }
 
     public List<Integer> idsDe(String funcion) { return idsDeFuncion.getOrDefault(funcion, List.of()); }
