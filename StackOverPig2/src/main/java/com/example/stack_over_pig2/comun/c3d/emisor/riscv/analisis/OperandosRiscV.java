@@ -8,6 +8,10 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionUnar
 import com.example.stack_over_pig2.comun.c3d.cuartetas.valores.AsignacionVariable;
 import com.example.stack_over_pig2.comun.c3d.operandos.Operando;
 
+import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
+
+import java.util.ArrayList;
 import java.util.List;
 
 // Que operandos usa cada cuarteta. Crece en cada fase.
@@ -19,6 +23,12 @@ public class OperandosRiscV {
         if (c instanceof OperacionUnaria u) return List.of(u.destino(), u.operando());
         if (c instanceof SaltoCondicional s) return List.of(s.izquierda(), s.derecha());
         if (c instanceof ImprimirConsola i) return List.of(i.valor());
+        if (c instanceof RetornoFuncion r && r.valor() != null) return List.of(r.valor());
+        if (c instanceof Llamada l) {
+            List<Operando> res = new ArrayList<>(l.argumentos());
+            if (l.destino() != null) res.add(l.destino());
+            return res;
+        }
         return List.of();
     }
 }

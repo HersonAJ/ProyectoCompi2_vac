@@ -11,7 +11,7 @@ import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
 import static com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.Registros.T0;
 import static com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.Registros.T1;
 
-// Etiquetas, saltos y retorno.
+// Etiquetas y saltos.
 public class EmisorControlFlujo {
 
     private final ContextoRiscV ctx;
@@ -43,8 +43,6 @@ public class EmisorControlFlujo {
             asm.etiqueta(sigue);
         }
     }
-
-    public void emitirRetorno() { asm.instruccion("j fin_" + funcion.nombre()); }
 
     private String rama(String operador) {
         return switch (operador) {
