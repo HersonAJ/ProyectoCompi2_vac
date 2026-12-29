@@ -10,12 +10,13 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionBinaria;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionUnaria;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.valores.AsignacionVariable;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.valores.Conversion;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.emisores.*;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.memoria.MarcoRiscV;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.operandos.AccesoOperandos;
 import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
 
-import java.util.Set;
+import java.util.Map;
 
 // Decide que emisor atiende cada cuarteta. Se crea uno por funcion.
 public class DespachadorRiscV {
@@ -26,7 +27,8 @@ public class DespachadorRiscV {
     private final EmisorEntradaSalida entradaSalida;
     private final EmisorLlamadas llamadas;
 
-    public DespachadorRiscV(ContextoRiscV ctx, FuncionC3D f, MarcoRiscV marco, Set<String> funciones) {
+    public DespachadorRiscV(ContextoRiscV ctx, FuncionC3D f, MarcoRiscV marco,
+                            Map<String, FuncionC3D> funciones) {
         AccesoOperandos acceso = new AccesoOperandos(ctx, marco);
         this.asignacion = new EmisorAsignacion(acceso);
         this.aritmetica = new EmisorAritmetica(ctx, acceso);
@@ -37,6 +39,7 @@ public class DespachadorRiscV {
 
     public void emitir(Cuarteta c) {
         if (c instanceof AsignacionVariable a) asignacion.emitir(a);
+        else if (c instanceof Conversion v) asignacion.emitirConversion(v);
         else if (c instanceof OperacionBinaria b) aritmetica.emitirBinaria(b);
         else if (c instanceof OperacionUnaria u) aritmetica.emitirUnaria(u);
         else if (c instanceof Etiqueta e) control.emitirEtiqueta(e);

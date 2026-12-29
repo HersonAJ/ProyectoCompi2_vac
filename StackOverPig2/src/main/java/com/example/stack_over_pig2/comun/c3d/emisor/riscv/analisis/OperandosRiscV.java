@@ -3,13 +3,13 @@ package com.example.stack_over_pig2.comun.c3d.emisor.riscv.analisis;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.Cuarteta;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.control.SaltoCondicional;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.es.ImprimirConsola;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionBinaria;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionUnaria;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.valores.AsignacionVariable;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.valores.Conversion;
 import com.example.stack_over_pig2.comun.c3d.operandos.Operando;
-
-import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
-import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +19,7 @@ public class OperandosRiscV {
 
     public List<Operando> de(Cuarteta c) {
         if (c instanceof AsignacionVariable a) return List.of(a.destino(), a.valor());
+        if (c instanceof Conversion v) return List.of(v.destino(), v.fuente());
         if (c instanceof OperacionBinaria b) return List.of(b.destino(), b.izquierda(), b.derecha());
         if (c instanceof OperacionUnaria u) return List.of(u.destino(), u.operando());
         if (c instanceof SaltoCondicional s) return List.of(s.izquierda(), s.derecha());

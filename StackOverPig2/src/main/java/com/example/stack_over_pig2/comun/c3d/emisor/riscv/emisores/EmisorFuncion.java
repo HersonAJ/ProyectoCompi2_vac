@@ -10,21 +10,21 @@ import com.example.stack_over_pig2.comun.c3d.operandos.Variable;
 import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
 import com.example.stack_over_pig2.comun.c3d.programa.ParametroC3D;
 
-import java.util.Set;
+import java.util.Map;
 
 // Prologo, parametros, cuerpo y epilogo.
 public class EmisorFuncion {
 
     private final ContextoRiscV ctx;
-    private final Set<String> funciones;
+    private final Map<String, FuncionC3D> funciones;
 
-    public EmisorFuncion(ContextoRiscV ctx, Set<String> funciones) {
+    public EmisorFuncion(ContextoRiscV ctx, Map<String, FuncionC3D> funciones) {
         this.ctx = ctx;
         this.funciones = funciones;
     }
 
     public void emitir(FuncionC3D f) {
-        MarcoRiscV marco = new MarcoRiscV(f);
+        MarcoRiscV marco = new MarcoRiscV(f, funciones);
         EscritorAsm asm = ctx.asm();
 
         asm.etiqueta(Etiquetas.funcion(f.nombre()));
@@ -47,14 +47,26 @@ public class EmisorFuncion {
         }
     }
 
-    // a0..a7 se copian al marco; del noveno en adelante ya estan en la pila.
+    // Cada palabra llega en a0..a7 o en la pila del que llamo; todas se copian al marco.
     private void guardarParametros(FuncionC3D f, MarcoRiscV marco) {
         AccesoOperandos acceso = new AccesoOperandos(ctx, marco);
-        int enRegistro = Math.min(f.parametros().size(), MarcoRiscV.ARGUMENTOS_EN_REGISTRO);
-        for (int i = 0; i < enRegistro; i++) {
-            ParametroC3D p = f.parametros().get(i);
-            acceso.guardar("a" + i, new Variable(p.nombre(), p.tipo()));
+        int palabra = 0;
+        for (ParametroC3D p : f.parametros()) {
+            Variable destino = new Variable(p.nombre(), p.tipo());
+            if (MarcoRiscV.palabras(p.tipo()) == 2) {
+                acceso.guardarPalabra(recibir(palabra++), destino, 0);
+                acceso.guardarPalabra(recibir(palabra++), destino, 4);
+            } else {
+                acceso.guardar(recibir(palabra++), destino);
+            }
         }
+    }
+
+    // Registro que contiene la palabra pedida.
+    private String recibir(int palabra) {
+        if (palabra < MarcoRiscV.PALABRAS_EN_REGISTRO) return "a" + palabra;
+        ctx.asm().instruccion("lw t0, " + (palabra - MarcoRiscV.PALABRAS_EN_REGISTRO) * 4 + "(fp)");
+        return "t0";
     }
 
     private void prologo(int tamano) {

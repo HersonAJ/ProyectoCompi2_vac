@@ -6,27 +6,34 @@ import com.example.stack_over_pig2.comun.c3d.emisor.riscv.analisis.OperandosRisc
 import com.example.stack_over_pig2.comun.c3d.operandos.Operando;
 import com.example.stack_over_pig2.comun.c3d.operandos.Temporal;
 import com.example.stack_over_pig2.comun.c3d.operandos.Variable;
-import com.example.stack_over_pig2.comun.c3d.programa.ParametroC3D;
 import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
+import com.example.stack_over_pig2.comun.c3d.programa.ParametroC3D;
+import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// Marco de una funcion: ra en -4(fp), fp anterior en -8(fp), valores desde -12(fp).
-// Al fondo del marco, 0(sp) en adelante, van los argumentos 9+ de las funciones que llama.
-// Los parametros 9+ propios quedan en el marco del que llamo: 0(fp), 4(fp), ...
+// Marco: ra en -4(fp), fp anterior en -8(fp), valores desde -12(fp).
+// Al fondo, 0(sp) en adelante, van las palabras 9+ de las funciones que llama.
 public class MarcoRiscV {
 
-    public static final int ARGUMENTOS_EN_REGISTRO = 8; // a0..a7
+    public static final int PALABRAS_EN_REGISTRO = 8; // a0..a7
+
+    // Espacio de paso para partir un decimal en dos registros enteros.
+    public static final Operando AUX = new Temporal(-1, TiposCanonicos.DECIMAL);
 
     private final Map<String, Integer> offsets = new LinkedHashMap<>();
     private final int tamano;
 
-    public MarcoRiscV(FuncionC3D f) {
+    public MarcoRiscV(FuncionC3D f, Map<String, FuncionC3D> funciones) {
         OperandosRiscV operandos = new OperandosRiscV();
 
         // Si un nombre se repite con otro tipo, se reserva el tamano mayor.
         Map<String, Integer> tamanos = new LinkedHashMap<>();
+        tamanos.put(clave(AUX), 8);
+        for (ParametroC3D p : f.parametros()) {
+            tamanos.merge("V:" + p.nombre(), Tamanos.de(p.tipo()), Math::max);
+        }
         for (Cuarteta c : f.cuartetas()) {
             for (Operando op : operandos.de(c)) {
                 if (op instanceof Variable || op instanceof Temporal) {
@@ -35,32 +42,28 @@ public class MarcoRiscV {
             }
         }
 
-        // Todo parametro tiene lugar, aunque el cuerpo no lo use.
-        for (int i = 0; i < f.parametros().size(); i++) {
-            ParametroC3D p = f.parametros().get(i);
-            String clave = "V:" + p.nombre();
-            if (i < ARGUMENTOS_EN_REGISTRO) {
-                tamanos.merge(clave, Tamanos.de(p.tipo()), Math::max);
-            } else {
-                tamanos.remove(clave);
-                offsets.put(clave, (i - ARGUMENTOS_EN_REGISTRO) * 4);
-            }
-        }
-
         int usado = 8; // ra y fp
         for (Map.Entry<String, Integer> e : tamanos.entrySet()) {
             usado = Tamanos.alinear(usado + e.getValue(), e.getValue());
             offsets.put(e.getKey(), -usado);
         }
-        usado += argumentosExtra(f) * 4;
+        usado += palabrasExtra(f, funciones) * 4;
         tamano = Tamanos.alinear(usado, 16);
     }
 
-    // La llamada con mas argumentos decide cuanto espacio de salida se reserva.
-    private int argumentosExtra(FuncionC3D f) {
+    // Palabras de argumento: un decimal ocupa dos.
+    public static int palabras(String tipo) {
+        return TiposCanonicos.DECIMAL.equals(tipo) ? 2 : 1;
+    }
+
+    private int palabrasExtra(FuncionC3D f, Map<String, FuncionC3D> funciones) {
         int max = 0;
         for (Cuarteta c : f.cuartetas()) {
-            if (c instanceof Llamada l) max = Math.max(max, l.argumentos().size() - ARGUMENTOS_EN_REGISTRO);
+            if (c instanceof Llamada l && funciones.containsKey(l.funcion())) {
+                int total = 0;
+                for (ParametroC3D p : funciones.get(l.funcion()).parametros()) total += palabras(p.tipo());
+                max = Math.max(max, total - PALABRAS_EN_REGISTRO);
+            }
         }
         return max;
     }

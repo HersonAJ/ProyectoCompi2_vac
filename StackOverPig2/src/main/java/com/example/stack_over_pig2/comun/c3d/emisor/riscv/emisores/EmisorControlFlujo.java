@@ -1,11 +1,11 @@
 package com.example.stack_over_pig2.comun.c3d.emisor.riscv.emisores;
 
-import com.example.stack_over_pig2.comun.c3d.emisor.riscv.ContextoRiscV;
-import com.example.stack_over_pig2.comun.c3d.emisor.riscv.operandos.AccesoOperandos;
-import com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.EscritorAsm;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.control.Etiqueta;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.control.Salto;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.control.SaltoCondicional;
+import com.example.stack_over_pig2.comun.c3d.emisor.riscv.ContextoRiscV;
+import com.example.stack_over_pig2.comun.c3d.emisor.riscv.operandos.AccesoOperandos;
+import com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.EscritorAsm;
 import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
 
 import static com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.Registros.T0;
@@ -31,15 +31,28 @@ public class EmisorControlFlujo {
     public void emitirSalto(Salto s) { asm.instruccion("j L" + s.etiqueta()); }
 
     public void emitirSaltoCondicional(SaltoCondicional s) {
-        acceso.cargar(T0, s.izquierda());
-        acceso.cargar(T1, s.derecha());
-        // Un salto condicional llega a unos 4 KB. En funciones grandes se invierte y se usa j.
+        boolean decimal = AccesoOperandos.esDecimal(s.izquierda()) || AccesoOperandos.esDecimal(s.derecha());
+        if (decimal) {
+            // No hay saltos sobre registros f: se compara a t0 y se pregunta si dio 1.
+            acceso.cargarDecimal("ft0", s.izquierda());
+            acceso.cargarDecimal("ft1", s.derecha());
+            EmisorAritmetica.compararDecimales(asm, s.operador());
+            saltar("bne", "beq", "t0, zero", s.etiqueta());
+        } else {
+            acceso.cargar(T0, s.izquierda());
+            acceso.cargar(T1, s.derecha());
+            saltar(rama(s.operador()), rama(contrario(s.operador())), "t0, t1", s.etiqueta());
+        }
+    }
+
+    // Un salto condicional llega a unos 4 KB. En funciones grandes se invierte y se usa j.
+    private void saltar(String rama, String inversa, String registros, int etiqueta) {
         if (funcion.cuartetas().size() <= 100) {
-            asm.instruccion(rama(s.operador()) + " t0, t1, L" + s.etiqueta());
+            asm.instruccion(rama + " " + registros + ", L" + etiqueta);
         } else {
             String sigue = ctx.nuevaEtiqueta("sigue");
-            asm.instruccion(rama(contrario(s.operador())) + " t0, t1, " + sigue);
-            asm.instruccion("j L" + s.etiqueta());
+            asm.instruccion(inversa + " " + registros + ", " + sigue);
+            asm.instruccion("j L" + etiqueta);
             asm.etiqueta(sigue);
         }
     }
