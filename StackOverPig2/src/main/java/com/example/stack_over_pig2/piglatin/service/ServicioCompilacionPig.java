@@ -9,6 +9,7 @@ import com.example.stack_over_pig2.comun.ErrorArchivo;
 import com.example.stack_over_pig2.comun.NodoAST;
 import com.example.stack_over_pig2.comun.c3d.emisor.EmisorC;
 import com.example.stack_over_pig2.comun.c3d.emisor.EmisorC2;
+import com.example.stack_over_pig2.comun.c3d.emisor.riscv.EmisorRiscV;
 import com.example.stack_over_pig2.comun.c3d.programa.ProgramaC3D;
 import com.example.stack_over_pig2.piglatin.ast.Builder.ASTBuilderPig;
 import com.example.stack_over_pig2.piglatin.ast.nodos.NodoProgramaP;
@@ -170,6 +171,7 @@ public class ServicioCompilacionPig {
         // 5. GENERAR CUARTETAS Y C
         ProgramaC3D programaC3D = null;
         String codigoC = null;
+        String codigoRisc = null;
         if (exitoso) {
             try {
                 programaC3D = new GeneradorCuartetas().generar(
@@ -180,6 +182,8 @@ public class ServicioCompilacionPig {
                 );
                 //codigoC = new EmisorC().emitir(programaC3D);
                 codigoC = new EmisorC2().emitir(programaC3D);
+                codigoRisc = new EmisorRiscV().emitir(programaC3D);
+                System.out.println(codigoRisc);
             } catch (Exception e) {
                 return new ResultadoCompilacionPig(
                         false, programa,

@@ -33,7 +33,12 @@ public class EmisorOperaciones {
             izq = "(int)(" + izq + ")";
             der = "(int)(" + der + ")";
         }
-        traductor.asignar(b.destino(), izq + " " + b.operador() + " " + der, f);
+        String expresion = izq + " " + b.operador() + " " + der;
+// Entre enteros la division trunca; en el C todo es float y hay que forzarlo.
+        if ("/".equals(b.operador()) && TiposCanonicos.ENTERO.equals(b.destino().tipo())) {
+            expresion = "(int)(" + expresion + ")";
+        }
+        traductor.asignar(b.destino(), expresion, f);
     }
 
     // Unaria. t1 = -x → t1 = -stack[(int)(P + 4)].
