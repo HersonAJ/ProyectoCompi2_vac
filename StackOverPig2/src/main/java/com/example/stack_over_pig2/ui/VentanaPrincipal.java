@@ -374,6 +374,9 @@ public class VentanaPrincipal {
         if (resultado.getCodigoC() != null) {
             panelSalida.mostrarCodigoC(resultado.getCodigoC());
         }
+        if (resultado.getCodigoRiscV() != null) {
+            panelSalida.mostrarCodigoRiscV(resultado.getCodigoRiscV());
+        }
 
         if (resultado.isExitoso()) {
             panelSalida.imprimirConsola("Análisis exitoso. Sin errores.");

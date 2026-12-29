@@ -29,7 +29,7 @@ public class PanelSalida extends TabPane {
     public record FilaError(String tipo, int linea, int columna, String mensaje) {}
 
     private final TextArea txtConsola;
-    private final TextArea txtRiscV;
+    private final PanelRiscV panelRiscV;
     private final PanelCodigoC panelCodigoC;
     private final TableView<FilaError> tablaErrores;
     private final ObservableList<FilaError> modeloErrores = FXCollections.observableArrayList();
@@ -46,8 +46,8 @@ public class PanelSalida extends TabPane {
         // 2. Errores (tabla)
         tablaErrores = crearTablaErrores();
 
-        // 3. Código RISC-V
-        txtRiscV = crearAreaTerminal();
+        // 3. Código RISC-V (ahora panel)
+        panelRiscV = new PanelRiscV();
 
         // 4. Código C
         panelCodigoC = new PanelCodigoC();
@@ -62,7 +62,7 @@ public class PanelSalida extends TabPane {
         getTabs().addAll(
                 new Tab("Consola", txtConsola),
                 new Tab("Errores", tablaErrores),
-                new Tab("Código RISC-V", txtRiscV),
+                new Tab("Código RISC-V", panelRiscV),
                 new Tab("Código C", panelCodigoC),
                 new Tab("Tabla de Símbolos", panelTabla),
                 new Tab("Tabla de Tipos", panelTipos),
@@ -122,7 +122,7 @@ public class PanelSalida extends TabPane {
         TableColumn<FilaError, Number> colNumero = new TableColumn<>("#");
         colNumero.setCellValueFactory(c -> new SimpleIntegerProperty(numeroDe(c.getValue())));
         colNumero.setPrefWidth(50);
-        colNumero.setMaxWidth(70); // para que no se estire al ajustar la tabla
+        colNumero.setMaxWidth(70);
         TableColumn<FilaError, String> colTipo = new TableColumn<>("Tipo");
         colTipo.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().tipo()));
         colTipo.setPrefWidth(110);
@@ -156,10 +156,8 @@ public class PanelSalida extends TabPane {
         return tabla;
     }
 
-    /** Posición del error en la lista, empezando en 1. */
     private int numeroDe(FilaError fila) {
         for (int i = 0; i < modeloErrores.size(); i++) {
-            // se compara con == para que dos errores idénticos no repitan número
             if (modeloErrores.get(i) == fila) return i + 1;
         }
         return 0;
@@ -175,7 +173,6 @@ public class PanelSalida extends TabPane {
         });
     }
 
-    /** Copia los errores al portapapeles. Si 'soloSeleccionados' es true y hay selección, copia solo esos. */
     private void copiarErrores(boolean soloSeleccionados) {
         ObservableList<FilaError> aCopiar;
         if (soloSeleccionados && !tablaErrores.getSelectionModel().getSelectedItems().isEmpty()) {
@@ -209,7 +206,7 @@ public class PanelSalida extends TabPane {
 
     public void limpiarTodo() {
         txtConsola.clear();
-        txtRiscV.clear();
+        panelRiscV.limpiar();
         panelCodigoC.limpiar();
         modeloErrores.clear();
         panelTabla.limpiar();
@@ -219,7 +216,7 @@ public class PanelSalida extends TabPane {
 
     public void limpiarConsola() { txtConsola.clear(); }
     public void limpiarErrores() { modeloErrores.clear(); }
-    public void limpiarCuartetas() { txtRiscV.clear(); }
+    public void limpiarCuartetas() { panelRiscV.limpiar(); }   // antes: txtRiscV.clear()
     public void limpiarCodigoC() { panelCodigoC.limpiar(); }
 
     public void imprimirConsola(String mensaje) {
@@ -236,8 +233,9 @@ public class PanelSalida extends TabPane {
         }
     }
 
-    public void mostrarCuartetas(String codigo) {
-        txtRiscV.setText(codigo);
+    public void mostrarCodigoRiscV(String codigo) {
+        panelRiscV.setCodigoRiscV(codigo);
+        getSelectionModel().select(2);
     }
 
     public void mostrarCodigoC(String codigo) {
@@ -271,6 +269,10 @@ public class PanelSalida extends TabPane {
         getSelectionModel().select(3);
     }
 
+    public void seleccionarTabCodigoRiscV() {
+        getSelectionModel().select(2);
+    }
+
     public void mostrarTablaSimbolos(List<EntradaSimbolo> entradas) {
         panelTabla.setEntradas(entradas);
         seleccionarTabTablaSimbolos();
@@ -284,5 +286,10 @@ public class PanelSalida extends TabPane {
     public void mostrarCuartetas(ProgramaC3D programa) {
         panelCuartetas.setPrograma(programa);
         getSelectionModel().select(6);
+    }
+
+    // Getter opcional por si necesitas el panel desde fuera
+    public PanelRiscV getPanelRiscV() {
+        return panelRiscV;
     }
 }
