@@ -20,10 +20,6 @@ public class EmisorAsignacion {
 
     // Entre entero, caracter y decimal basta con asignar: el acceso convierte.
     public void emitirConversion(Conversion c) {
-        if (TiposCanonicos.TEXTO.equals(c.destino().tipo())
-                && !TiposCanonicos.TEXTO.equals(c.fuente().tipo())) {
-            throw new UnsupportedOperationException("RISC-V: convertir a cadena es de la fase 4");
-        }
         acceso.asignar(c.destino(), c.fuente());
     }
 }

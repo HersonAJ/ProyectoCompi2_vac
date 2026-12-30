@@ -1,12 +1,13 @@
 package com.example.stack_over_pig2.comun.c3d.emisor.riscv.emisores;
 
 import com.example.stack_over_pig2.comun.c3d.cuartetas.es.ImprimirConsola;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.es.LeerConsola;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.ContextoRiscV;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.operandos.AccesoOperandos;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.EscritorAsm;
 import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
 
-// Imprimir con ecall de RARS: 1 = entero, 11 = caracter.
+// Ecall de RARS: 1 imprime entero, 11 caracter, 5 lee entero, 7 lee decimal.
 public class EmisorEntradaSalida {
 
     private final ContextoRiscV ctx;
@@ -21,14 +22,12 @@ public class EmisorEntradaSalida {
 
     public void emitirImprimir(ImprimirConsola i) {
         String tipo = i.valor().tipo();
-        if (TiposCanonicos.TEXTO.equals(tipo)) {
-            throw new UnsupportedOperationException("RISC-V: imprimir cadenas es de la fase 4");
-        }
         if (TiposCanonicos.DECIMAL.equals(tipo)) {
-            // Rutina propia para imprimir 6 decimales, igual que %f en C.
             acceso.cargarDecimal("fa0", i.valor());
-            ctx.pedirImprimirDecimal();
-            asm.instruccion("jal ra, rt_imprimir_decimal");
+            ctx.llamarRutina("rt_imprimir_decimal");
+        } else if (TiposCanonicos.TEXTO.equals(tipo)) {
+            acceso.cargar("a0", i.valor());
+            ctx.llamarRutina("rt_imprimir_texto");
         } else {
             acceso.cargar("a0", i.valor());
             ecall(TiposCanonicos.CARACTER.equals(tipo) ? 11 : 1);
@@ -37,6 +36,19 @@ public class EmisorEntradaSalida {
             asm.instruccion("li a0, 10");
             ecall(11);
         }
+    }
+
+    public void emitirLeer(LeerConsola l) {
+        String tipo = l.destino().tipo();
+        if (TiposCanonicos.DECIMAL.equals(tipo)) {
+            ecall(7); // el resultado llega en fa0
+            acceso.guardarDecimal("fa0", l.destino());
+            return;
+        }
+        if (TiposCanonicos.TEXTO.equals(tipo)) ctx.llamarRutina("rt_leer_texto");
+        else if (TiposCanonicos.CARACTER.equals(tipo)) ctx.llamarRutina("rt_leer_caracter");
+        else ecall(5);
+        acceso.guardar("a0", l.destino());
     }
 
     private void ecall(int codigo) {

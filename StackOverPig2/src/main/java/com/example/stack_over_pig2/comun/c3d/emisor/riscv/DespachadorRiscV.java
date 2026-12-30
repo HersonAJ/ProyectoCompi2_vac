@@ -5,8 +5,11 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.control.Etiqueta;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.control.Salto;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.control.SaltoCondicional;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.es.ImprimirConsola;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.es.LeerConsola;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.CompararTexto;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.Concatenar;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionBinaria;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionUnaria;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.valores.AsignacionVariable;
@@ -15,6 +18,7 @@ import com.example.stack_over_pig2.comun.c3d.emisor.riscv.emisores.*;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.memoria.MarcoRiscV;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.operandos.AccesoOperandos;
 import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
+import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
 
 import java.util.Map;
 
@@ -26,6 +30,7 @@ public class DespachadorRiscV {
     private final EmisorControlFlujo control;
     private final EmisorEntradaSalida entradaSalida;
     private final EmisorLlamadas llamadas;
+    private final EmisorTexto texto;
 
     public DespachadorRiscV(ContextoRiscV ctx, FuncionC3D f, MarcoRiscV marco,
                             Map<String, FuncionC3D> funciones) {
@@ -35,6 +40,7 @@ public class DespachadorRiscV {
         this.control = new EmisorControlFlujo(ctx, acceso, f);
         this.entradaSalida = new EmisorEntradaSalida(ctx, acceso);
         this.llamadas = new EmisorLlamadas(ctx, acceso, f, funciones);
+        this.texto = new EmisorTexto(ctx, acceso);
     }
 
     public void emitir(Cuarteta c) {
@@ -48,6 +54,16 @@ public class DespachadorRiscV {
         else if (c instanceof Llamada l) llamadas.emitirLlamada(l);
         else if (c instanceof RetornoFuncion r) llamadas.emitirRetorno(r);
         else if (c instanceof ImprimirConsola i) entradaSalida.emitirImprimir(i);
+        else if (c instanceof Conversion v && haciaTexto(v)) texto.emitirConversion(v);
+        else if (c instanceof Conversion v) asignacion.emitirConversion(v);
+        else if (c instanceof Concatenar x) texto.emitirConcatenar(x);
+        else if (c instanceof CompararTexto x) texto.emitirComparar(x);
+        else if (c instanceof LeerConsola x) entradaSalida.emitirLeer(x);
         else throw new UnsupportedOperationException("RISC-V: cuarteta aun no soportada: " + c.texto());
+    }
+
+    private boolean haciaTexto(Conversion c) {
+        return TiposCanonicos.TEXTO.equals(c.destino().tipo())
+                && !TiposCanonicos.TEXTO.equals(c.fuente().tipo());
     }
 }

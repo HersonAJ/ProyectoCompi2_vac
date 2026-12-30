@@ -3,8 +3,11 @@ package com.example.stack_over_pig2.comun.c3d.emisor.riscv.analisis;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.Cuarteta;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.control.SaltoCondicional;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.es.ImprimirConsola;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.es.LeerConsola;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.CompararTexto;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.Concatenar;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionBinaria;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionUnaria;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.valores.AsignacionVariable;
@@ -30,6 +33,9 @@ public class OperandosRiscV {
             if (l.destino() != null) res.add(l.destino());
             return res;
         }
+        if (c instanceof Concatenar x) return List.of(x.destino(), x.izquierda(), x.derecha());
+        if (c instanceof CompararTexto x) return List.of(x.destino(), x.izquierda(), x.derecha());
+        if (c instanceof LeerConsola x) return List.of(x.destino());
         return List.of();
     }
 }

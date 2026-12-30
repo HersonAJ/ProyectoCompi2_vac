@@ -30,6 +30,8 @@ public class AccesoOperandos {
         if (esDecimal(op)) {
             cargarDecimal("ft2", op);
             asm.instruccion("fcvt.w.d " + registro + ", ft2, rtz");
+        } else if (op instanceof Literal lit && TiposCanonicos.TEXTO.equals(lit.tipo())) {
+            asm.instruccion("la " + registro + ", " + ctx.datos().texto(String.valueOf(lit.valor())));
         } else if (op instanceof Literal lit) {
             asm.instruccion("li " + registro + ", " + valorDe(lit));
         } else {

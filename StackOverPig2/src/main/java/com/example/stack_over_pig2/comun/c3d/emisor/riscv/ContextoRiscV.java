@@ -3,22 +3,28 @@ package com.example.stack_over_pig2.comun.c3d.emisor.riscv;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.operandos.SeccionDatos;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.EscritorAsm;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 // Datos que comparten todos los emisores.
 public class ContextoRiscV {
 
     private final EscritorAsm asm = new EscritorAsm();
     private final SeccionDatos datos = new SeccionDatos();
+    private final Set<String> rutinas = new LinkedHashSet<>();
     private int siguienteEtiqueta = 1;
-    private boolean usaImprimirDecimal;
 
     public EscritorAsm asm() { return asm; }
 
     public SeccionDatos datos() { return datos; }
 
-    // Etiqueta propia del emisor; no choca con las L<n> del C3D.
     public String nuevaEtiqueta(String prefijo) { return prefijo + "_" + siguienteEtiqueta++; }
 
-    public void pedirImprimirDecimal() { usaImprimirDecimal = true; }
+    // Llama a una rutina y la anota para emitirla al final.
+    public void llamarRutina(String nombre) {
+        rutinas.add(nombre);
+        asm.instruccion("jal ra, " + nombre);
+    }
 
-    public boolean usaImprimirDecimal() { return usaImprimirDecimal; }
+    public Set<String> rutinas() { return rutinas; }
 }
