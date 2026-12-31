@@ -103,10 +103,10 @@ public class EmisorConversionCadena {
     private void booleano(String valor) {
         int n = ctx.nuevaEtiquetaAux();
         linea("if (" + valor + " == 0) goto L_falso_" + n + ";");
-        for (char c : "true".toCharArray()) guardarCaracter(String.valueOf((int) c));
+        for (char c : "verum".toCharArray()) guardarCaracter(String.valueOf((int) c));
         linea("goto L_bool_fin_" + n + ";");
         etiqueta("L_falso_" + n);
-        for (char c : "false".toCharArray()) guardarCaracter(String.valueOf((int) c));
+        for (char c : "falsus".toCharArray()) guardarCaracter(String.valueOf((int) c));
         etiqueta("L_bool_fin_" + n);
     }
 

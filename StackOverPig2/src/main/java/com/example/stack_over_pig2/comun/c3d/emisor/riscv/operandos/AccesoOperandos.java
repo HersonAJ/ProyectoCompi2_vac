@@ -42,9 +42,9 @@ public class AccesoOperandos {
     public void cargarBooleanoComoTexto(String registro, Operando op) {
         String fin = ctx.nuevaEtiqueta("bool");
         cargar("t0", op);
-        asm.instruccion("la " + registro + ", " + ctx.datos().texto("true"));
+        asm.instruccion("la " + registro + ", " + ctx.datos().texto("verum"));
         asm.instruccion("bnez t0, " + fin);
-        asm.instruccion("la " + registro + ", " + ctx.datos().texto("false"));
+        asm.instruccion("la " + registro + ", " + ctx.datos().texto("falsus"));
         asm.etiqueta(fin);
     }
 

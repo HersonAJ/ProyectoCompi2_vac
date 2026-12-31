@@ -41,7 +41,7 @@ public class EmisorEntradaSalida {
         } else if (TiposCanonicos.CARACTER.equals(tipo)) {
             out.append("    printf(\"%c\", (char)").append(traductor.expr(valor, f)).append(");\n");
         } else if (TiposCanonicos.BOOLEANO.equals(tipo)) {
-            out.append("    printf(\"%s\", ").append(traductor.expr(valor, f)).append(" ? \"true\" : \"false\");\n");
+            out.append("    printf(\"%s\", ").append(traductor.expr(valor, f)).append(" ? \"verum\" : \"falsus\");\n");
         } else {
             out.append("    printf(\"%d\", (int)").append(traductor.expr(valor, f)).append(");\n");
         }
