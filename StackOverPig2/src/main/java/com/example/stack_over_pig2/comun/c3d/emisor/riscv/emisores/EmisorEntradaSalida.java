@@ -25,6 +25,9 @@ public class EmisorEntradaSalida {
         if (TiposCanonicos.DECIMAL.equals(tipo)) {
             acceso.cargarDecimal("fa0", i.valor());
             ctx.llamarRutina("rt_imprimir_decimal");
+        } else if (TiposCanonicos.BOOLEANO.equals(tipo)) {
+            acceso.cargarBooleanoComoTexto("a0", i.valor());
+            ctx.llamarRutina("rt_imprimir_texto");
         } else if (TiposCanonicos.TEXTO.equals(tipo)) {
             acceso.cargar("a0", i.valor());
             ctx.llamarRutina("rt_imprimir_texto");

@@ -37,6 +37,8 @@ public class EmisorTexto {
         if (TiposCanonicos.DECIMAL.equals(tipo)) {
             acceso.cargarDecimal("fa0", c.fuente());
             ctx.llamarRutina("rt_decimal_a_texto");
+        } else if (TiposCanonicos.BOOLEANO.equals(tipo)) {
+            acceso.cargarBooleanoComoTexto("a0", c.fuente());
         } else {
             acceso.cargar("a0", c.fuente());
             ctx.llamarRutina(TiposCanonicos.CARACTER.equals(tipo) ? "rt_caracter_a_texto" : "rt_entero_a_texto");

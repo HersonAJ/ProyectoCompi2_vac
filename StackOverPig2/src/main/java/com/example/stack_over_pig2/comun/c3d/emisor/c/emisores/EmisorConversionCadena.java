@@ -29,6 +29,8 @@ public class EmisorConversionCadena {
             guardarCaracter(valor);
         } else if (TiposCanonicos.DECIMAL.equals(tipo)) {
             decimal(valor);
+        } else if (TiposCanonicos.BOOLEANO.equals(tipo)) {
+            booleano(valor);
         } else {
             entero(valor);
         }
@@ -95,6 +97,17 @@ public class EmisorConversionCadena {
     private void guardarCaracter(String valor) {
         linea(HEAP + "[(int)" + H + "] = " + valor + ";");
         linea(H + " = " + H + " + 1;");
+    }
+
+    // Escribe "true" o "false" en el heap; el -1 final lo pone emitir().
+    private void booleano(String valor) {
+        int n = ctx.nuevaEtiquetaAux();
+        linea("if (" + valor + " == 0) goto L_falso_" + n + ";");
+        for (char c : "true".toCharArray()) guardarCaracter(String.valueOf((int) c));
+        linea("goto L_bool_fin_" + n + ";");
+        etiqueta("L_falso_" + n);
+        for (char c : "false".toCharArray()) guardarCaracter(String.valueOf((int) c));
+        etiqueta("L_bool_fin_" + n);
     }
 
     private void linea(String texto) {

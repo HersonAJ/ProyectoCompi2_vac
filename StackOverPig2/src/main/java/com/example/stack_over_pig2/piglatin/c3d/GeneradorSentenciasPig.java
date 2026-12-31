@@ -78,9 +78,19 @@ public class GeneradorSentenciasPig implements GeneradorBloque {
     }
 
     /** '>> a >> b;' escribe cada valor sin salto de línea (igual que el generador anterior). */
+    /*
     private void escritura(EscrituraP e) {
         for (NodoExprComun valor : e.valores()) {
-            cuerpo.emitir(new ImprimirConsola(g.expresiones().generar(valor), false));
+            cuerpo.emitir(new ImprimirConsola(g.expresiones().generar(valor), true));
+        }
+    }*/
+
+    /** '>> a >> b;' escribe los valores seguidos y salta de línea al final. */
+    private void escritura(EscrituraP e) {
+        List<NodoExprComun> valores = e.valores();
+        for (int i = 0; i < valores.size(); i++) {
+            boolean esUltimo = i == valores.size() - 1;
+            cuerpo.emitir(new ImprimirConsola(g.expresiones().generar(valores.get(i)), esUltimo));
         }
     }
 }

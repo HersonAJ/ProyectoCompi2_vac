@@ -40,6 +40,16 @@ public class AccesoOperandos {
         }
     }
 
+    // Deja en el registro la direccion de "true" o de "false".
+    public void cargarBooleanoComoTexto(String registro, Operando op) {
+        String fin = ctx.nuevaEtiqueta("bool");
+        cargar("t0", op);
+        asm.instruccion("la " + registro + ", " + ctx.datos().texto("true"));
+        asm.instruccion("bnez t0, " + fin);
+        asm.instruccion("la " + registro + ", " + ctx.datos().texto("false"));
+        asm.etiqueta(fin);
+    }
+
     public void cargarDecimal(String registro, Operando op) {
         if (!esDecimal(op)) {
             cargar("t2", op);
