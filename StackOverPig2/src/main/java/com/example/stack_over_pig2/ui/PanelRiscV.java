@@ -356,13 +356,19 @@ public class PanelRiscV extends BorderPane {
             return;
         }
 
+        Path errores;
         try {
+            errores = Files.createTempFile("rars_err_", ".txt");
+            errores.toFile().deleteOnExit();
             ProcessBuilder pb = new ProcessBuilder(
                     "java", "-jar", rars.toString(),
                     "nc",
+                    "me",   // mensajes de RARS por stderr
+                    "ae2",  // codigo 2 si no ensambla
+                    "se3",  // codigo 3 si falla al ejecutar
                     archivoAsm.toAbsolutePath().toString()
             );
-            pb.redirectErrorStream(true);
+            pb.redirectError(errores.toFile());
             proceso = pb.start();
         } catch (IOException ex) {
             mostrarModal("No se pudo lanzar RARS:", ex.getMessage());
@@ -374,12 +380,12 @@ public class PanelRiscV extends BorderPane {
         txtEntrada.requestFocus();
 
         Process actual = proceso;
-        Thread hilo = new Thread(() -> leerSalida(actual), "rars-salida");
+        Thread hilo = new Thread(() -> leerSalida(actual, errores), "rars-salida");
         hilo.setDaemon(true);
         hilo.start();
     }
 
-    private void leerSalida(Process p) {
+    private void leerSalida(Process p, Path errores) {
         Semaphore turno = new Semaphore(1);
         try (Reader lector = new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8)) {
             char[] bloque = new char[4096];
@@ -393,8 +399,10 @@ public class PanelRiscV extends BorderPane {
                 });
             }
             int codigo = p.waitFor();
+            String detalle = codigo == 0 ? "" : new String(Files.readAllBytes(errores), StandardCharsets.UTF_8);
             Platform.runLater(() -> {
                 if (proceso != p) return;
+                agregarSalida(detalle);
                 agregarSalida("\n[RARS finalizó con código " + codigo + "]\n");
                 proceso = null;
                 btnDetener.setDisable(true);

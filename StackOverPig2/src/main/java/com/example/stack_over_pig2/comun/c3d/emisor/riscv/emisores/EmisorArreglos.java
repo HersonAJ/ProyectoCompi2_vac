@@ -55,6 +55,9 @@ public class EmisorArreglos {
     private void direccion(Operando arreglo, Operando indice, String tipo) {
         acceso.cargar("t3", arreglo);
         acceso.cargar("t4", indice);
+        ctx.exigir("bnez t3", "rt_err_nulo");
+        asm.instruccion("lw t5, 0(t3)"); // largo
+        ctx.exigir("bltu t4, t5", "rt_err_indice");
         escalar("t4", Tamanos.de(tipo));
         asm.instruccion("add t3, t3, t4");
     }

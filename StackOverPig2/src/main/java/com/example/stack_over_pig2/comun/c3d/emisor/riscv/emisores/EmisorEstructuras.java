@@ -47,12 +47,14 @@ public class EmisorEstructuras {
     public void emitirCarga(CargaCampo c) {
         DisposicionRiscV.Campo campo = ctx.disposicion().campo(c.objeto().tipo(), c.campo());
         acceso.cargar("t3", c.objeto());
+        ctx.exigir("bnez t3", "rt_err_nulo");
         memoria.leer(campo.tipo(), "t3", campo.offset(), c.destino());
     }
 
     public void emitirGuarda(GuardaCampo g) {
         DisposicionRiscV.Campo campo = ctx.disposicion().campo(g.objeto().tipo(), g.campo());
         acceso.cargar("t3", g.objeto());
+        ctx.exigir("bnez t3", "rt_err_nulo");
         memoria.escribir(campo.tipo(), "t3", campo.offset(), g.valor());
     }
 

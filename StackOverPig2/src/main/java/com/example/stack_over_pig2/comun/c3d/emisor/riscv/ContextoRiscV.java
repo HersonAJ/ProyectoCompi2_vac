@@ -33,4 +33,13 @@ public class ContextoRiscV {
     public DisposicionRiscV disposicion() { return disposicion; }
 
     public void definirDisposicion(DisposicionRiscV d) { disposicion = d; }
+
+    // Si la condicion no se cumple, salta al error. El j evita el limite de los saltos condicionales.
+    public void exigir(String condicion, String error) {
+        String bien = nuevaEtiqueta("ok");
+        asm.instruccion(condicion + ", " + bien);
+        rutinas.add(error);
+        asm.instruccion("j " + error);
+        asm.etiqueta(bien);
+    }
 }

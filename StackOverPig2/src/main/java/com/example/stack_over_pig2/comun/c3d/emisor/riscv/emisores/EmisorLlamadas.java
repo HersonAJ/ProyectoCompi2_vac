@@ -73,6 +73,7 @@ public class EmisorLlamadas {
             asm.instruccion("jal ra, " + Etiquetas.funcion(inv.funcion()));
             return;
         }
+        ctx.exigir("bnez a0", "rt_err_nulo");
         asm.instruccion("lw t5, 0(a0)");
         asm.instruccion("lw t5, " + posicion * 4 + "(t5)");
         asm.instruccion("jalr ra, t5, 0");

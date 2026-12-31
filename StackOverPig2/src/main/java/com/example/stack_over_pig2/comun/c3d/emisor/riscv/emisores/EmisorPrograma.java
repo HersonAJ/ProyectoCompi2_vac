@@ -35,6 +35,7 @@ public class EmisorPrograma {
 
         if (ctx.rutinas().contains("rt_imprimir_decimal")) new RutinaImprimirDecimal().emitir(ctx.asm());
         if (ctx.rutinas().contains("rt_reservar")) new RutinaReservar().emitir(ctx.asm());
+        new RutinasError().emitir(ctx.asm(), ctx.rutinas());
         new RutinasTexto().emitir(ctx.asm(), ctx.rutinas());
         new RutinasConversion().emitir(ctx.asm(), ctx.rutinas());
         new RutinasLectura().emitir(ctx.asm(), ctx.rutinas());

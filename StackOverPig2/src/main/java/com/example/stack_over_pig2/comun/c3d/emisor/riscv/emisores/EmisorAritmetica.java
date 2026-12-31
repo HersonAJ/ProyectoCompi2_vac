@@ -13,10 +13,12 @@ public class EmisorAritmetica {
 
     private final EscritorAsm asm;
     private final AccesoOperandos acceso;
+    private final ContextoRiscV ctx;
 
     public EmisorAritmetica(ContextoRiscV ctx, AccesoOperandos acceso) {
         this.asm = ctx.asm();
         this.acceso = acceso;
+        this.ctx = ctx;
     }
 
     public void emitirBinaria(OperacionBinaria b) {
@@ -32,6 +34,7 @@ public class EmisorAritmetica {
     private void binariaEntera(OperacionBinaria b) {
         acceso.cargar("t0", b.izquierda());
         acceso.cargar("t1", b.derecha());
+        if ("/".equals(b.operador()) || "%".equals(b.operador())) ctx.exigir("bnez t1", "rt_err_division");
         switch (b.operador()) {
             case "+" -> asm.instruccion("add t0, t0, t1");
             case "-" -> asm.instruccion("sub t0, t0, t1");
