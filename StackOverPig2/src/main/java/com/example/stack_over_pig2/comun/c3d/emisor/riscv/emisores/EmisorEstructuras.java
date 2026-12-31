@@ -2,6 +2,7 @@ package com.example.stack_over_pig2.comun.c3d.emisor.riscv.emisores;
 
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.CargaCampo;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.GuardaCampo;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.NuevoObjeto;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.ReservaEstructura;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.ContextoRiscV;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.memoria.DisposicionRiscV;
@@ -53,5 +54,14 @@ public class EmisorEstructuras {
         DisposicionRiscV.Campo campo = ctx.disposicion().campo(g.objeto().tipo(), g.campo());
         acceso.cargar("t3", g.objeto());
         memoria.escribir(campo.tipo(), "t3", campo.offset(), g.valor());
+    }
+
+    // El bloque nace en ceros; solo falta anotar la tabla de su clase.
+    public void emitirNuevoObjeto(NuevoObjeto n) {
+        asm.instruccion("li a0, " + ctx.disposicion().tamano(n.clase()));
+        ctx.llamarRutina("rt_reservar");
+        asm.instruccion("la t0, vt_" + n.clase());
+        asm.instruccion("sw t0, 0(a0)");
+        acceso.guardar("a0", n.destino());
     }
 }

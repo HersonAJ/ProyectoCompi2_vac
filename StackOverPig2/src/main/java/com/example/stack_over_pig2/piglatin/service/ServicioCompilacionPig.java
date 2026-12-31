@@ -182,7 +182,7 @@ public class ServicioCompilacionPig {
                 );
                 //codigoC = new EmisorC().emitir(programaC3D);
                 codigoC = new EmisorC2().emitir(programaC3D);
-                //codigoRisc = new EmisorRiscV().emitir(programaC3D);
+                codigoRisc = new EmisorRiscV().emitir(programaC3D);
                // System.out.println(codigoRisc);
             } catch (Exception e) {
                 return new ResultadoCompilacionPig(
@@ -205,8 +205,7 @@ public class ServicioCompilacionPig {
                 List.of(),
                 erroresSemanticos,
                 List.of(),
-                //codigoRisc,
-                null,
+                codigoRisc,
                 null,
                 programaC3D,
                 codigoC

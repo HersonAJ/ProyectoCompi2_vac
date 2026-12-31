@@ -4,13 +4,13 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.Cuarteta;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.control.SaltoCondicional;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.es.ImprimirConsola;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.es.LeerConsola;
-import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.CargaCampo;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.CargaElemento;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.GuardaCampo;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.GuardaElemento;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.NuevoArreglo;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.NuevoObjeto;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.ReservaEstructura;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.CompararTexto;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.Concatenar;
@@ -34,9 +34,11 @@ public class OperandosRiscV {
         if (c instanceof SaltoCondicional s) return List.of(s.izquierda(), s.derecha());
         if (c instanceof ImprimirConsola i) return List.of(i.valor());
         if (c instanceof RetornoFuncion r && r.valor() != null) return List.of(r.valor());
-        if (c instanceof Llamada l) {
-            List<Operando> res = new ArrayList<>(l.argumentos());
-            if (l.destino() != null) res.add(l.destino());
+        if (c instanceof NuevoObjeto x) return List.of(x.destino());
+        Invocacion inv = Invocacion.de(c);
+        if (inv != null) {
+            List<Operando> res = new ArrayList<>(inv.argumentos());
+            if (inv.destino() != null) res.add(inv.destino());
             return res;
         }
         if (c instanceof Concatenar x) return List.of(x.destino(), x.izquierda(), x.derecha());

@@ -24,7 +24,7 @@ public class EmisorPrograma {
 
         FuncionC3D main = funciones.get("main");
         if (main == null) throw new IllegalStateException("RISC-V: no hay main");
-        ctx.definirDisposicion(new DisposicionRiscV(programa.estructuras()));
+        ctx.definirDisposicion(new DisposicionRiscV(programa));
 
         ctx.asm().directiva(".text");
         EmisorFuncion emisor = new EmisorFuncion(ctx, funciones);
@@ -39,5 +39,6 @@ public class EmisorPrograma {
         new RutinasConversion().emitir(ctx.asm(), ctx.rutinas());
         new RutinasLectura().emitir(ctx.asm(), ctx.rutinas());
         ctx.datos().emitir(ctx.asm());
+        ctx.disposicion().tablas().emitir(ctx.asm());
     }
 }

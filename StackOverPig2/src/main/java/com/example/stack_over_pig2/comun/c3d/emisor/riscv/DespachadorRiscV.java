@@ -6,13 +6,13 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.control.Salto;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.control.SaltoCondicional;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.es.ImprimirConsola;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.es.LeerConsola;
-import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.CargaCampo;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.CargaElemento;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.GuardaCampo;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.GuardaElemento;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.NuevoArreglo;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.NuevoObjeto;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.ReservaEstructura;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.CompararTexto;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.Concatenar;
@@ -20,6 +20,7 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionBina
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionUnaria;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.valores.AsignacionVariable;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.valores.Conversion;
+import com.example.stack_over_pig2.comun.c3d.emisor.riscv.analisis.Invocacion;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.emisores.*;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.memoria.MarcoRiscV;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.operandos.AccesoMemoria;
@@ -57,15 +58,6 @@ public class DespachadorRiscV {
 
     public void emitir(Cuarteta c) {
         if (c instanceof AsignacionVariable a) asignacion.emitir(a);
-        else if (c instanceof Conversion v) asignacion.emitirConversion(v);
-        else if (c instanceof OperacionBinaria b) aritmetica.emitirBinaria(b);
-        else if (c instanceof OperacionUnaria u) aritmetica.emitirUnaria(u);
-        else if (c instanceof Etiqueta e) control.emitirEtiqueta(e);
-        else if (c instanceof Salto s) control.emitirSalto(s);
-        else if (c instanceof SaltoCondicional s) control.emitirSaltoCondicional(s);
-        else if (c instanceof Llamada l) llamadas.emitirLlamada(l);
-        else if (c instanceof RetornoFuncion r) llamadas.emitirRetorno(r);
-        else if (c instanceof ImprimirConsola i) entradaSalida.emitirImprimir(i);
         else if (c instanceof Conversion v && haciaTexto(v)) texto.emitirConversion(v);
         else if (c instanceof Conversion v) asignacion.emitirConversion(v);
         else if (c instanceof Concatenar x) texto.emitirConcatenar(x);
@@ -77,6 +69,15 @@ public class DespachadorRiscV {
         else if (c instanceof ReservaEstructura x) estructuras.emitirReserva(x);
         else if (c instanceof CargaCampo x) estructuras.emitirCarga(x);
         else if (c instanceof GuardaCampo x) estructuras.emitirGuarda(x);
+        else if (c instanceof NuevoObjeto x) estructuras.emitirNuevoObjeto(x);
+        else if (c instanceof OperacionBinaria b) aritmetica.emitirBinaria(b);
+        else if (c instanceof OperacionUnaria u) aritmetica.emitirUnaria(u);
+        else if (c instanceof Etiqueta e) control.emitirEtiqueta(e);
+        else if (c instanceof Salto s) control.emitirSalto(s);
+        else if (c instanceof SaltoCondicional s) control.emitirSaltoCondicional(s);
+        else if (Invocacion.de(c) != null) llamadas.emitirLlamada(Invocacion.de(c));
+        else if (c instanceof RetornoFuncion r) llamadas.emitirRetorno(r);
+        else if (c instanceof ImprimirConsola i) entradaSalida.emitirImprimir(i);
         else throw new UnsupportedOperationException("RISC-V: cuarteta aun no soportada: " + c.texto());
     }
 

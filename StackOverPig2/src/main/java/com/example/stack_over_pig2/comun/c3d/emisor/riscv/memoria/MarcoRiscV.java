@@ -1,7 +1,7 @@
 package com.example.stack_over_pig2.comun.c3d.emisor.riscv.memoria;
 
 import com.example.stack_over_pig2.comun.c3d.cuartetas.Cuarteta;
-import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
+import com.example.stack_over_pig2.comun.c3d.emisor.riscv.analisis.Invocacion;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.analisis.OperandosRiscV;
 import com.example.stack_over_pig2.comun.c3d.operandos.Operando;
 import com.example.stack_over_pig2.comun.c3d.operandos.Temporal;
@@ -59,9 +59,10 @@ public class MarcoRiscV {
     private int palabrasExtra(FuncionC3D f, Map<String, FuncionC3D> funciones) {
         int max = 0;
         for (Cuarteta c : f.cuartetas()) {
-            if (c instanceof Llamada l && funciones.containsKey(l.funcion())) {
+            Invocacion inv = Invocacion.de(c);
+            if (inv != null && funciones.containsKey(inv.funcion())) {
                 int total = 0;
-                for (ParametroC3D p : funciones.get(l.funcion()).parametros()) total += palabras(p.tipo());
+                for (ParametroC3D p : funciones.get(inv.funcion()).parametros()) total += palabras(p.tipo());
                 max = Math.max(max, total - PALABRAS_EN_REGISTRO);
             }
         }

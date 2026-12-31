@@ -1,8 +1,8 @@
 package com.example.stack_over_pig2.comun.c3d.emisor.riscv.emisores;
 
-import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.ContextoRiscV;
+import com.example.stack_over_pig2.comun.c3d.emisor.riscv.analisis.Invocacion;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.memoria.MarcoRiscV;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.operandos.AccesoOperandos;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.EscritorAsm;
@@ -15,9 +15,10 @@ import java.util.Map;
 
 import static com.example.stack_over_pig2.comun.c3d.emisor.riscv.memoria.MarcoRiscV.AUX;
 
-// Paso de argumentos, jal y retorno. Un decimal viaja partido en dos palabras.
+// Paso de argumentos, llamada directa o por tabla, y retorno.
 public class EmisorLlamadas {
 
+    private final ContextoRiscV ctx;
     private final EscritorAsm asm;
     private final AccesoOperandos acceso;
     private final FuncionC3D funcion;
@@ -26,17 +27,18 @@ public class EmisorLlamadas {
 
     public EmisorLlamadas(ContextoRiscV ctx, AccesoOperandos acceso, FuncionC3D funcion,
                           Map<String, FuncionC3D> funciones) {
+        this.ctx = ctx;
         this.asm = ctx.asm();
         this.acceso = acceso;
         this.funcion = funcion;
         this.funciones = funciones;
     }
 
-    public void emitirLlamada(Llamada l) {
-        FuncionC3D destino = funciones.get(l.funcion());
-        List<Operando> args = l.argumentos();
+    public void emitirLlamada(Invocacion inv) {
+        FuncionC3D destino = funciones.get(inv.funcion());
+        List<Operando> args = inv.argumentos();
         if (destino == null || destino.parametros().size() != args.size()) {
-            throw new IllegalStateException("RISC-V: llamada invalida: " + l.texto());
+            throw new IllegalStateException("RISC-V: llamada invalida a " + inv.funcion());
         }
 
         palabra = 0;
@@ -52,16 +54,28 @@ public class EmisorLlamadas {
                 enviar(registro);
             }
         }
-        asm.instruccion("jal ra, " + Etiquetas.funcion(l.funcion()));
+        saltar(inv);
 
-        if (l.destino() == null) return;
+        if (inv.destino() == null) return;
         if (esDecimal(destino.tipoRetorno())) {
             acceso.guardarPalabra("a0", AUX, 0);
             acceso.guardarPalabra("a1", AUX, 4);
-            acceso.asignar(l.destino(), AUX);
+            acceso.asignar(inv.destino(), AUX);
         } else {
-            acceso.guardar("a0", l.destino());
+            acceso.guardar("a0", inv.destino());
         }
+    }
+
+    // Virtual: la direccion sale de la tabla del objeto, que esta en a0.
+    private void saltar(Invocacion inv) {
+        int posicion = inv.virtual() ? ctx.disposicion().tablas().posicion(inv.funcion()) : -1;
+        if (posicion < 0) {
+            asm.instruccion("jal ra, " + Etiquetas.funcion(inv.funcion()));
+            return;
+        }
+        asm.instruccion("lw t5, 0(a0)");
+        asm.instruccion("lw t5, " + posicion * 4 + "(t5)");
+        asm.instruccion("jalr ra, t5, 0");
     }
 
     // El valor vuelve en a0 (y a1 si es decimal) y se salta al epilogo.
