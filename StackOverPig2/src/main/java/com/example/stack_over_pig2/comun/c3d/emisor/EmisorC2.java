@@ -26,7 +26,7 @@ public class EmisorC2 {
 
     private final AnalizadorOperandos analizador = new AnalizadorOperandos();
     private final RecolectorDeclaraciones declaraciones = new RecolectorDeclaraciones(analizador);
-    private final RegistroRetornos retornos = new RegistroRetornos();
+    private final RegistroRetornos retornos = new RegistroRetornos(clases);
 
     private final MarcoPila marco = new MarcoPila(analizador);
     private final DisposicionObjetos disposicion = new DisposicionObjetos(estructuras, clases);
@@ -34,7 +34,7 @@ public class EmisorC2 {
     private final TraductorOperandos traductor = new TraductorOperandos(ctx);
 
     private final EmisorTexto texto = new EmisorTexto(ctx, traductor, analizador);
-    private final EmisorLlamadas llamadas = new EmisorLlamadas(ctx, traductor, retornos, funciones);
+    private final EmisorLlamadas llamadas = new EmisorLlamadas(ctx, traductor, retornos, funciones, clases);
     private final DespachadorCuartetas despachador = new DespachadorCuartetas(
             new EmisorOperaciones(traductor, new EmisorConversionCadena(ctx, traductor)),
             texto,

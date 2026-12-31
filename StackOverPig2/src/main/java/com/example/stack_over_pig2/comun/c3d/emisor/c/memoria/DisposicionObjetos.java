@@ -34,7 +34,7 @@ public class DisposicionObjetos {
             }
         }
         ClaseC3D cl = clases.get(tipo);
-        if (cl != null) return offsetCampoEnClase(cl, campo);
+        if (cl != null) return offsetCampoEnClase(cl, campo) + 1;
         return 0;
     }
 

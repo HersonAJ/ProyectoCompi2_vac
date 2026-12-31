@@ -5,6 +5,7 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.GuardaCampo;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.NuevoObjeto;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.ReservaEstructura;
 import com.example.stack_over_pig2.comun.c3d.emisor.c.ContextoEmision;
+import com.example.stack_over_pig2.comun.c3d.emisor.c.analisis.DespachoVirtual;
 import com.example.stack_over_pig2.comun.c3d.emisor.c.memoria.DisposicionObjetos;
 import com.example.stack_over_pig2.comun.c3d.emisor.c.memoria.TraductorOperandos;
 import com.example.stack_over_pig2.comun.c3d.programa.ClaseC3D;
@@ -66,7 +67,9 @@ public class EmisorObjetos {
     public void emitirNuevoObjeto(NuevoObjeto no, FuncionC3D f) {
         ClaseC3D clase = clases.get(no.clase());
         if (clase == null) return;
-        reservar(disposicion.tamanoObjeto(clase));
+        reservar(disposicion.tamanoObjeto(clase) + 1);
+        ctx.salida().append("    ").append(HEAP).append("[(int)").append(T_DIR).append("] = ")
+                .append(DespachoVirtual.idDe(clases, no.clase())).append(";\n");
         traductor.asignar(no.destino(), T_DIR, f);
     }
 
