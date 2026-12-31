@@ -8,6 +8,12 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.es.ImprimirConsola;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.es.LeerConsola;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.CargaCampo;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.CargaElemento;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.GuardaCampo;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.GuardaElemento;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.NuevoArreglo;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.ReservaEstructura;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.CompararTexto;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.Concatenar;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionBinaria;
@@ -16,6 +22,7 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.valores.AsignacionVariabl
 import com.example.stack_over_pig2.comun.c3d.cuartetas.valores.Conversion;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.emisores.*;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.memoria.MarcoRiscV;
+import com.example.stack_over_pig2.comun.c3d.emisor.riscv.operandos.AccesoMemoria;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.operandos.AccesoOperandos;
 import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
 import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
@@ -31,6 +38,8 @@ public class DespachadorRiscV {
     private final EmisorEntradaSalida entradaSalida;
     private final EmisorLlamadas llamadas;
     private final EmisorTexto texto;
+    private final EmisorArreglos arreglos;
+    private final EmisorEstructuras estructuras;
 
     public DespachadorRiscV(ContextoRiscV ctx, FuncionC3D f, MarcoRiscV marco,
                             Map<String, FuncionC3D> funciones) {
@@ -41,6 +50,9 @@ public class DespachadorRiscV {
         this.entradaSalida = new EmisorEntradaSalida(ctx, acceso);
         this.llamadas = new EmisorLlamadas(ctx, acceso, f, funciones);
         this.texto = new EmisorTexto(ctx, acceso);
+        AccesoMemoria memoria = new AccesoMemoria(ctx, acceso);
+        this.arreglos = new EmisorArreglos(ctx, acceso, memoria);
+        this.estructuras = new EmisorEstructuras(ctx, acceso, memoria);
     }
 
     public void emitir(Cuarteta c) {
@@ -59,6 +71,12 @@ public class DespachadorRiscV {
         else if (c instanceof Concatenar x) texto.emitirConcatenar(x);
         else if (c instanceof CompararTexto x) texto.emitirComparar(x);
         else if (c instanceof LeerConsola x) entradaSalida.emitirLeer(x);
+        else if (c instanceof NuevoArreglo x) arreglos.emitirNuevo(x);
+        else if (c instanceof CargaElemento x) arreglos.emitirCarga(x);
+        else if (c instanceof GuardaElemento x) arreglos.emitirGuarda(x);
+        else if (c instanceof ReservaEstructura x) estructuras.emitirReserva(x);
+        else if (c instanceof CargaCampo x) estructuras.emitirCarga(x);
+        else if (c instanceof GuardaCampo x) estructuras.emitirGuarda(x);
         else throw new UnsupportedOperationException("RISC-V: cuarteta aun no soportada: " + c.texto());
     }
 

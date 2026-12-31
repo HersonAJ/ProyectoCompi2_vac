@@ -1,10 +1,8 @@
 package com.example.stack_over_pig2.comun.c3d.emisor.riscv.emisores;
 
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.ContextoRiscV;
-import com.example.stack_over_pig2.comun.c3d.emisor.riscv.runtime.RutinaImprimirDecimal;
-import com.example.stack_over_pig2.comun.c3d.emisor.riscv.runtime.RutinasConversion;
-import com.example.stack_over_pig2.comun.c3d.emisor.riscv.runtime.RutinasLectura;
-import com.example.stack_over_pig2.comun.c3d.emisor.riscv.runtime.RutinasTexto;
+import com.example.stack_over_pig2.comun.c3d.emisor.riscv.memoria.DisposicionRiscV;
+import com.example.stack_over_pig2.comun.c3d.emisor.riscv.runtime.*;
 import com.example.stack_over_pig2.comun.c3d.programa.FuncionC3D;
 import com.example.stack_over_pig2.comun.c3d.programa.ProgramaC3D;
 
@@ -26,6 +24,7 @@ public class EmisorPrograma {
 
         FuncionC3D main = funciones.get("main");
         if (main == null) throw new IllegalStateException("RISC-V: no hay main");
+        ctx.definirDisposicion(new DisposicionRiscV(programa.estructuras()));
 
         ctx.asm().directiva(".text");
         EmisorFuncion emisor = new EmisorFuncion(ctx, funciones);
@@ -35,6 +34,7 @@ public class EmisorPrograma {
         }
 
         if (ctx.rutinas().contains("rt_imprimir_decimal")) new RutinaImprimirDecimal().emitir(ctx.asm());
+        if (ctx.rutinas().contains("rt_reservar")) new RutinaReservar().emitir(ctx.asm());
         new RutinasTexto().emitir(ctx.asm(), ctx.rutinas());
         new RutinasConversion().emitir(ctx.asm(), ctx.rutinas());
         new RutinasLectura().emitir(ctx.asm(), ctx.rutinas());

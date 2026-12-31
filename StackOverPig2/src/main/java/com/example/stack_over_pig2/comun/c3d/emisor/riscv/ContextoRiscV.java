@@ -1,5 +1,6 @@
 package com.example.stack_over_pig2.comun.c3d.emisor.riscv;
 
+import com.example.stack_over_pig2.comun.c3d.emisor.riscv.memoria.DisposicionRiscV;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.operandos.SeccionDatos;
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.EscritorAsm;
 
@@ -13,6 +14,7 @@ public class ContextoRiscV {
     private final SeccionDatos datos = new SeccionDatos();
     private final Set<String> rutinas = new LinkedHashSet<>();
     private int siguienteEtiqueta = 1;
+    private DisposicionRiscV disposicion;
 
     public EscritorAsm asm() { return asm; }
 
@@ -27,4 +29,8 @@ public class ContextoRiscV {
     }
 
     public Set<String> rutinas() { return rutinas; }
+
+    public DisposicionRiscV disposicion() { return disposicion; }
+
+    public void definirDisposicion(DisposicionRiscV d) { disposicion = d; }
 }

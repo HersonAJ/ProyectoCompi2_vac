@@ -6,6 +6,12 @@ import com.example.stack_over_pig2.comun.c3d.cuartetas.es.ImprimirConsola;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.es.LeerConsola;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.Llamada;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.llamadas.RetornoFuncion;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.CargaCampo;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.CargaElemento;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.GuardaCampo;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.memoria.GuardaElemento;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.NuevoArreglo;
+import com.example.stack_over_pig2.comun.c3d.cuartetas.objetos.ReservaEstructura;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.CompararTexto;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.Concatenar;
 import com.example.stack_over_pig2.comun.c3d.cuartetas.operaciones.OperacionBinaria;
@@ -36,6 +42,12 @@ public class OperandosRiscV {
         if (c instanceof Concatenar x) return List.of(x.destino(), x.izquierda(), x.derecha());
         if (c instanceof CompararTexto x) return List.of(x.destino(), x.izquierda(), x.derecha());
         if (c instanceof LeerConsola x) return List.of(x.destino());
+        if (c instanceof NuevoArreglo x) return List.of(x.destino(), x.tamano());
+        if (c instanceof CargaElemento x) return List.of(x.destino(), x.arreglo(), x.indice());
+        if (c instanceof GuardaElemento x) return List.of(x.arreglo(), x.indice(), x.valor());
+        if (c instanceof ReservaEstructura x) return List.of(x.destino());
+        if (c instanceof CargaCampo x) return List.of(x.destino(), x.objeto());
+        if (c instanceof GuardaCampo x) return List.of(x.objeto(), x.valor());
         return List.of();
     }
 }
