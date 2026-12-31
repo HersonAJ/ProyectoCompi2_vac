@@ -2,7 +2,6 @@ package com.example.stack_over_pig2.comun.c3d.emisor.riscv.runtime;
 
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.EscritorAsm;
 
-// a0 = bytes pedidos -> a0 = direccion alineada a 8. El heap nace en ceros y no se reutiliza.
 public class RutinaReservar {
 
     private static final String CODIGO = """

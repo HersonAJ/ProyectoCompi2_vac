@@ -8,7 +8,6 @@ import com.example.stack_over_pig2.comun.c3d.operandos.Literal;
 import com.example.stack_over_pig2.comun.c3d.operandos.Operando;
 import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
 
-// Lleva un operando a un registro y guarda un registro en su destino.
 // Convierte entre entero y decimal cuando el tipo lo pide. Reserva t2, t6 y ft2.
 public class AccesoOperandos {
 
@@ -40,7 +39,6 @@ public class AccesoOperandos {
         }
     }
 
-    // Deja en el registro la direccion de "true" o de "false".
     public void cargarBooleanoComoTexto(String registro, Operando op) {
         String fin = ctx.nuevaEtiqueta("bool");
         cargar("t0", op);
@@ -91,7 +89,6 @@ public class AccesoOperandos {
         }
     }
 
-    // Una mitad (0 o 4) de un decimal: asi viaja en los registros enteros.
     public void cargarPalabra(String registro, Operando op, int mitad) {
         acceder("lw", registro, marco.offsetDe(op) + mitad);
     }
@@ -100,7 +97,6 @@ public class AccesoOperandos {
         acceder("sw", registro, marco.offsetDe(op) + mitad);
     }
 
-    // Los offsets van de -2048 a 2047; si es menor se calcula la direccion.
     private void acceder(String instruccion, String registro, int offset) {
         if (offset >= -2048) {
             asm.instruccion(instruccion + " " + registro + ", " + offset + "(fp)");

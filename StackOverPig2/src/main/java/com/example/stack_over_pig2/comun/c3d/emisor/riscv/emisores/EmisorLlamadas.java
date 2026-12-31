@@ -43,7 +43,6 @@ public class EmisorLlamadas {
 
         palabra = 0;
         for (int i = 0; i < args.size(); i++) {
-            // Manda el tipo del parametro: un entero se promueve si la funcion espera decimal.
             if (esDecimal(destino.parametros().get(i).tipo())) {
                 partir(args.get(i));
                 enviarMitad(0);
@@ -66,7 +65,6 @@ public class EmisorLlamadas {
         }
     }
 
-    // Virtual: la direccion sale de la tabla del objeto, que esta en a0.
     private void saltar(Invocacion inv) {
         int posicion = inv.virtual() ? ctx.disposicion().tablas().posicion(inv.funcion()) : -1;
         if (posicion < 0) {
@@ -95,7 +93,6 @@ public class EmisorLlamadas {
 
     private boolean esDecimal(String tipo) { return TiposCanonicos.DECIMAL.equals(tipo); }
 
-    // Deja el valor como decimal en AUX para leerlo por mitades.
     private void partir(Operando op) {
         acceso.cargarDecimal("ft0", op);
         acceso.guardarDecimal("ft0", AUX);
@@ -111,7 +108,6 @@ public class EmisorLlamadas {
         return palabra < MarcoRiscV.PALABRAS_EN_REGISTRO ? "a" + palabra : "t0";
     }
 
-    // Las palabras 9+ se dejan en la pila.
     private void enviar(String registro) {
         if (palabra >= MarcoRiscV.PALABRAS_EN_REGISTRO) {
             asm.instruccion("sw " + registro + ", " + (palabra - MarcoRiscV.PALABRAS_EN_REGISTRO) * 4 + "(sp)");

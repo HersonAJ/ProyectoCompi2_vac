@@ -8,7 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// Una tabla por clase: el hijo copia la del padre y reemplaza lo que sobrescribe.
 public class TablaMetodos {
 
     private final Map<String, Map<String, String>> tablas = new LinkedHashMap<>(); // clase -> firma -> funcion
@@ -27,8 +26,8 @@ public class TablaMetodos {
         lista = new LinkedHashMap<>();
         if (clase.padre() != null) lista.putAll(armar(clases.get(clase.padre()), clases));
         for (MetodoC3D m : clase.metodos()) {
-            if (m.privado()) continue; // un privado no se sobrescribe
-            String firma = m.funcion().substring(clase.nombre().length() + 1); // Persona_saludar_Persona -> saludar_Persona
+            if (m.privado()) continue;
+            String firma = m.funcion().substring(clase.nombre().length() + 1);
             lista.put(firma, m.funcion());
             declarados.put(m.funcion(), new String[] { clase.nombre(), firma });
         }
@@ -36,7 +35,6 @@ public class TablaMetodos {
         return lista;
     }
 
-    // Posicion del metodo en la tabla, o -1 si se llama directo.
     public int posicion(String funcion) {
         String[] d = declarados.get(funcion);
         if (d == null) return -1;

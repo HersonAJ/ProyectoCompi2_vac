@@ -44,7 +44,7 @@ public class DisposicionRiscV {
     private Forma acomodar(Map<String, Campo> campos, int usado, List<CampoC3D> nuevos) {
         for (CampoC3D c : nuevos) {
             String tipo = TiposCanonicos.canonico(c.tipo());
-            int bytes = Tamanos.de(tipo); // arreglos y objetos son punteros de 4
+            int bytes = Tamanos.de(tipo);
             int offset = Tamanos.alinear(usado, bytes);
             int elementos = tipo.endsWith("[]") ? c.tamano() : 0;
             campos.put(c.nombre(), new Campo(tipo, offset, elementos));
@@ -61,7 +61,6 @@ public class DisposicionRiscV {
 
     public int tamano(String tipo) { return Math.max(8, Tamanos.alinear(forma(tipo).usado(), 8)); }
 
-    // Campos de estructura que necesitan su propio arreglo al reservarla.
     public List<Campo> arreglosFijos(String estructura) {
         List<Campo> res = new ArrayList<>(forma(estructura).campos().values());
         res.removeIf(c -> c.elementos() <= 0);

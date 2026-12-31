@@ -4,7 +4,6 @@ import com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.EscritorAsm;
 
 import java.util.Set;
 
-// Lectura de una linea: cadena (rt_leer_texto) o caracter (rt_leer_caracter).
 public class RutinasLectura {
 
     private static final String TEXTO = """

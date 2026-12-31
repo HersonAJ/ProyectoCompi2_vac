@@ -5,7 +5,6 @@ import com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.EscritorAsm;
 import java.util.Map;
 import java.util.Set;
 
-// Convierten un valor en una cadena nueva del heap; la direccion vuelve en a0.
 public class RutinasConversion {
 
     private static final Map<String, String> CODIGO = Map.of(

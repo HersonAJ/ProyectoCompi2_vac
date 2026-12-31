@@ -5,7 +5,6 @@ import com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.EscritorAsm;
 import java.util.Map;
 import java.util.Set;
 
-// Errores de ejecucion: imprimen el motivo y terminan con codigo 1.
 public class RutinasError {
 
     private static final Map<String, String> MENSAJES = Map.of(

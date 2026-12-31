@@ -22,7 +22,6 @@ public class ContextoRiscV {
 
     public String nuevaEtiqueta(String prefijo) { return prefijo + "_" + siguienteEtiqueta++; }
 
-    // Llama a una rutina y la anota para emitirla al final.
     public void llamarRutina(String nombre) {
         rutinas.add(nombre);
         asm.instruccion("jal ra, " + nombre);
@@ -34,7 +33,6 @@ public class ContextoRiscV {
 
     public void definirDisposicion(DisposicionRiscV d) { disposicion = d; }
 
-    // Si la condicion no se cumple, salta al error. El j evita el limite de los saltos condicionales.
     public void exigir(String condicion, String error) {
         String bien = nuevaEtiqueta("ok");
         asm.instruccion(condicion + ", " + bien);

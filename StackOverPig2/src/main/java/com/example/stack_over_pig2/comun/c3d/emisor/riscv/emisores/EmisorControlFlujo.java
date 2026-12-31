@@ -45,7 +45,6 @@ public class EmisorControlFlujo {
         }
     }
 
-    // Un salto condicional llega a unos 4 KB. En funciones grandes se invierte y se usa j.
     private void saltar(String rama, String inversa, String registros, int etiqueta) {
         if (funcion.cuartetas().size() <= 40) {
             asm.instruccion(rama + " " + registros + ", L" + etiqueta);

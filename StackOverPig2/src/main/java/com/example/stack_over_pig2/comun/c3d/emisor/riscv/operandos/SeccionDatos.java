@@ -6,7 +6,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// Todo lo que va en .data: literales, buffers y el heap.
 public class SeccionDatos {
 
     private static final int BYTES_HEAP = 1_048_576;
@@ -34,7 +33,6 @@ public class SeccionDatos {
         asm.directiva("rt_heap: .space " + BYTES_HEAP);
     }
 
-    // Bytes UTF-8 terminados en 0: asi no hay que escapar comillas ni saltos.
     private String bytesDe(String valor) {
         StringBuilder sb = new StringBuilder();
         for (byte b : valor.getBytes(StandardCharsets.UTF_8)) sb.append(b & 0xFF).append(", ");

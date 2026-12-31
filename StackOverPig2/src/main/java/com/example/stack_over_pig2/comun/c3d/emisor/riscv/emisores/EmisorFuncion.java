@@ -39,7 +39,6 @@ public class EmisorFuncion {
 
         asm.etiqueta(Etiquetas.fin(f.nombre()));
         if ("main".equals(f.nombre())) {
-            // main no tiene a quien regresar: termina el programa.
             asm.instruccion("li a7, 10");
             asm.instruccion("ecall");
         } else {
@@ -62,7 +61,6 @@ public class EmisorFuncion {
         }
     }
 
-    // Registro que contiene la palabra pedida.
     private String recibir(int palabra) {
         if (palabra < MarcoRiscV.PALABRAS_EN_REGISTRO) return "a" + palabra;
         ctx.asm().instruccion("lw t0, " + (palabra - MarcoRiscV.PALABRAS_EN_REGISTRO) * 4 + "(fp)");
@@ -77,7 +75,6 @@ public class EmisorFuncion {
             asm.instruccion("sw fp, " + (tamano - 8) + "(sp)");
             asm.instruccion("addi fp, sp, " + tamano);
         } else {
-            // Marco grande: los inmediatos ya no alcanzan.
             asm.instruccion("sw ra, -4(sp)");
             asm.instruccion("sw fp, -8(sp)");
             asm.instruccion("mv fp, sp");

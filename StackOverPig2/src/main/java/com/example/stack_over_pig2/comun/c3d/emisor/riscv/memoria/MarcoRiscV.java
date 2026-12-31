@@ -14,12 +14,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 // Marco: ra en -4(fp), fp anterior en -8(fp), valores desde -12(fp).
-// Al fondo, 0(sp) en adelante, van las palabras 9+ de las funciones que llama.
 public class MarcoRiscV {
 
     public static final int PALABRAS_EN_REGISTRO = 8; // a0..a7
 
-    // Espacio de paso para partir un decimal en dos registros enteros.
     public static final Operando AUX = new Temporal(-1, TiposCanonicos.DECIMAL);
 
     private final Map<String, Integer> offsets = new LinkedHashMap<>();
@@ -28,7 +26,6 @@ public class MarcoRiscV {
     public MarcoRiscV(FuncionC3D f, Map<String, FuncionC3D> funciones) {
         OperandosRiscV operandos = new OperandosRiscV();
 
-        // Si un nombre se repite con otro tipo, se reserva el tamano mayor.
         Map<String, Integer> tamanos = new LinkedHashMap<>();
         tamanos.put(clave(AUX), 8);
         for (ParametroC3D p : f.parametros()) {
@@ -51,7 +48,6 @@ public class MarcoRiscV {
         tamano = Tamanos.alinear(usado, 16);
     }
 
-    // Palabras de argumento: un decimal ocupa dos.
     public static int palabras(String tipo) {
         return TiposCanonicos.DECIMAL.equals(tipo) ? 2 : 1;
     }
@@ -69,7 +65,6 @@ public class MarcoRiscV {
         return max;
     }
 
-    // Una variable del usuario puede llamarse t1: el prefijo evita que choque con un temporal.
     private String clave(Operando op) {
         return (op instanceof Temporal ? "T:" : "V:") + op.texto();
     }

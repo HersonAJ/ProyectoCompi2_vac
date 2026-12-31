@@ -2,7 +2,6 @@ package com.example.stack_over_pig2.comun.c3d.emisor.riscv.runtime;
 
 import com.example.stack_over_pig2.comun.c3d.emisor.riscv.salida.EscritorAsm;
 
-// Imprime fa0 con signo, parte entera, punto y 6 decimales. Parte entera de hasta 32 bits.
 public class RutinaImprimirDecimal {
 
     private static final String CODIGO = """

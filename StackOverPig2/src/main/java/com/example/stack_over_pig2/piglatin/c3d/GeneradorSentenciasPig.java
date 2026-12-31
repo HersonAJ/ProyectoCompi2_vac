@@ -8,13 +8,14 @@ import com.example.stack_over_pig2.comun.c3d.generador.CuerpoFuncion;
 import com.example.stack_over_pig2.comun.c3d.generador.GeneradorBloque;
 import com.example.stack_over_pig2.comun.c3d.generador.GeneradorControl;
 import com.example.stack_over_pig2.comun.c3d.generador.GeneradoresComunes;
+import com.example.stack_over_pig2.comun.c3d.tipos.TiposCanonicos;
 import com.example.stack_over_pig2.piglatin.ast.nodos.expr.InstanciaObjetoP;
 import com.example.stack_over_pig2.piglatin.ast.nodos.expr.LiteralNuloP;
 import com.example.stack_over_pig2.piglatin.ast.nodos.sentencias.*;
 
 import java.util.List;
 
-/** Recorre las sentencias de Pig y reparte cada una a los generadores comunes. */
+// Recorre las sentencias de Pig y reparte cada una a los generadores comunes.
 public class GeneradorSentenciasPig implements GeneradorBloque {
 
     private final CuerpoFuncion cuerpo;
@@ -66,26 +67,20 @@ public class GeneradorSentenciasPig implements GeneradorBloque {
         g.declaraciones().variable(d.tipo(), d.nombre(), d.inicializacion());
     }
 
-    /** 'perge' continúa el ciclo; 'interrumpe' lo rompe. */
+    // 'perge' continúa el ciclo; 'interrumpe' lo rompe.
     private void interrupcion(InterrupcionCicloP i) {
         if ("perge".equals(i.tipo())) g.control().continuar();
         else g.control().romper();
     }
 
+    // '<<;' lee una línea y la descarta: se guarda en un temporal que nadie usa.
     private void lectura(LecturaP l) {
-        if (l.variable() == null) return;
-        cuerpo.emitir(new LeerConsola(g.expresiones().variable(l.variable())));
+        cuerpo.emitir(new LeerConsola(l.variable() == null
+                ? cuerpo.nuevoTemporal(TiposCanonicos.TEXTO)
+                : g.expresiones().variable(l.variable())));
     }
 
-    /** '>> a >> b;' escribe cada valor sin salto de línea (igual que el generador anterior). */
-    /*
-    private void escritura(EscrituraP e) {
-        for (NodoExprComun valor : e.valores()) {
-            cuerpo.emitir(new ImprimirConsola(g.expresiones().generar(valor), true));
-        }
-    }*/
-
-    /** '>> a >> b;' escribe los valores seguidos y salta de línea al final. */
+    // '>> a >> b;' escribe los valores seguidos y salta de línea al final.
     private void escritura(EscrituraP e) {
         List<NodoExprComun> valores = e.valores();
         for (int i = 0; i < valores.size(); i++) {

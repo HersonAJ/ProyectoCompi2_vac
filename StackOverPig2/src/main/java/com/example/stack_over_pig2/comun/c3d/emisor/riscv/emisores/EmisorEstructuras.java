@@ -32,7 +32,6 @@ public class EmisorEstructuras {
         ctx.llamarRutina("rt_reservar");
         acceso.guardar("a0", r.destino());
 
-        // Cada campo arreglo recibe su propio bloque: largo y elementos.
         for (DisposicionRiscV.Campo c : disposicion.arreglosFijos(r.estructura())) {
             int bytes = Tamanos.de(c.tipo().substring(0, c.tipo().length() - 2));
             asm.instruccion("li a0, " + (8 + c.elementos() * bytes));
