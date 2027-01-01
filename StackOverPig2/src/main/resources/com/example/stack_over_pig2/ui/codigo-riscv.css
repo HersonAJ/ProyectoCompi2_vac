@@ -1,0 +1,79 @@
+/* ===== Base del editor ===== */
+.code-area {
+    -fx-background-color: #1e1e1e;
+}
+
+.code-area .text {
+    -fx-fill: #d4d4d4;
+}
+
+/* Números de línea */
+.lineno {
+    -fx-background-color: #1e1e1e;
+    -fx-text-fill: #858585;
+    -fx-font-family: 'Consolas', 'Monospaced';
+    -fx-font-size: 13px;
+    -fx-padding: 0 8 0 8;
+}
+
+/* Cursor */
+.caret {
+    -fx-stroke: #ffffff;
+}
+
+/* Selección */
+.selection {
+    -fx-fill: #264f78;
+}
+
+/* ===== Tokens RISC-V ===== */
+
+/* Comentarios: # ... */
+.comment {
+    -fx-fill: #6a9955;
+    -fx-font-style: italic;
+}
+
+/* Etiquetas: loop: */
+.label {
+    -fx-fill: #dcdcaa;
+    -fx-font-weight: bold;
+}
+
+/* Directivas: .data, .text, .globl, .word, ... */
+.directive {
+    -fx-fill: #c586c0;
+    -fx-font-weight: bold;
+}
+
+/* Registros: x0-x31, zero, ra, sp, a0-a7, t0-t6, s0-s11, ... */
+.register {
+    -fx-fill: #4fc1ff;
+}
+
+/* Instrucciones: add, addi, lw, sw, beq, jal, ecall, ... */
+.instruction {
+    -fx-fill: #569cd6;
+    -fx-font-weight: bold;
+}
+
+/* Números: 0x..., 0b..., decimales */
+.number {
+    -fx-fill: #b5cea8;
+}
+
+/* Cadenas: "..." */
+.string {
+    -fx-fill: #ce9178;
+}
+
+/* Caracteres: '...' */
+.character {
+    -fx-fill: #ce9178;
+}
+
+/* Coincidencia de la palabra bajo el cursor */
+.occurrence {
+    -fx-fill: #ffd700;
+    -fx-font-weight: bold;
+}
